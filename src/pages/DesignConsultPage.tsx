@@ -369,7 +369,8 @@ export function DesignConsultPage() {
           <p className="dc-top__eyebrow">Preferred Wardrobe · Free design consult</p>
           <h1>Design chat board</h1>
           <p className="dc-top__sub">
-            {lead.name} · {aiOn ? 'AI on' : 'AI waiting for key'} · rough estimate → designer
+            {lead.name} · {aiOn ? 'ChatGPT / AI on' : 'AI waiting for key in /ai-admin'} · rough
+            estimate → designer
           </p>
         </div>
         <a className="dc-btn dc-btn--primary" href={designerHref} target="_blank" rel="noreferrer">

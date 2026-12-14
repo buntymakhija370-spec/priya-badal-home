@@ -19,6 +19,8 @@ dist-ssr
 data/ai-subscribers.json
 # Owner Gemini key pasted via /ai-admin (survives preview restarts)
 data/gemini-key.json
+# Owner OpenAI / ChatGPT key pasted via /ai-admin
+data/openai-key.json
 
 # Editor directories and files
 .vscode/*

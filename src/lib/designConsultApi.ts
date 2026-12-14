@@ -4,7 +4,7 @@ import { productReferencePaths, urlToDataUrl } from './visualise'
 
 export type DesignConsultStatus = {
   configured: boolean
-  provider: 'gemini' | 'fal' | 'none'
+  provider: 'openai' | 'gemini' | 'fal' | 'none'
   free: boolean
   chatModel?: string | null
   imageModel?: string | null

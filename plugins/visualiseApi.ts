@@ -43,6 +43,15 @@ import {
   resolveFalImageUrl,
   setFalKey,
 } from './falAi.ts'
+import {
+  getOpenAiChatModel,
+  getOpenAiImageModel,
+  hydrateOpenAiEnv,
+  openaiChat,
+  openaiConfigured,
+  openaiInteriorLook,
+  setOpenAiKey,
+} from './openaiAi.ts'
 
 type VisualiseMode = 'replace' | 'install' | 'redesign'
 
@@ -103,15 +112,25 @@ const INTERIOR_SYSTEM_PROMPT = [
 
 hydrateGeminiEnv(process.env.NODE_ENV === 'production' ? 'production' : 'development')
 hydrateFalEnv(process.env.NODE_ENV === 'production' ? 'production' : 'development')
+hydrateOpenAiEnv(process.env.NODE_ENV === 'production' ? 'production' : 'development')
 
-/** True when Fal and/or Gemini key is available. Prefer Fal for event demos. */
+/** True when OpenAI, Fal, and/or Gemini key is available. */
 function aiConfigured() {
-  return falConfigured() || Boolean(getGeminiKey())
+  return openaiConfigured() || falConfigured() || Boolean(getGeminiKey())
 }
 
-function activeProvider(): 'fal' | 'gemini' | 'none' {
+function activeProvider(): 'openai' | 'fal' | 'gemini' | 'none' {
+  // Prefer ChatGPT when owner has set OPENAI_API_KEY
+  if (openaiConfigured()) return 'openai'
   if (falConfigured()) return 'fal'
   if (getGeminiKey()) return 'gemini'
+  return 'none'
+}
+
+function activeChatProvider(): 'openai' | 'fal' | 'gemini' | 'none' {
+  if (openaiConfigured()) return 'openai'
+  if (getGeminiKey()) return 'gemini'
+  if (falConfigured()) return 'fal'
   return 'none'
 }
 
@@ -310,6 +329,40 @@ async function handleVisualise(req: IncomingMessage, res: ServerResponse) {
     const prompt = buildPrompt(body)
     const provider = activeProvider()
 
+    if (provider === 'openai') {
+      let images
+      if (isRefine) {
+        images = [await loadInlineImage(body.refineImageUrl!)]
+      } else {
+        const extraProductSrcs = (body.productImageUrls ?? [])
+          .filter((u) => typeof u === 'string' && u.length > 0)
+          .filter((u) => u !== body.productImageUrl)
+          .slice(0, 2)
+        images = await Promise.all([
+          loadInlineImage(body.roomDataUrl),
+          loadInlineImage(body.productImageUrl),
+          ...extraProductSrcs.map((src) => loadInlineImage(src)),
+        ])
+      }
+      const result = await openaiInteriorLook({
+        prompt: `${INTERIOR_SYSTEM_PROMPT}\n\n${prompt}`,
+        images,
+        model: getOpenAiImageModel(),
+      })
+      if (gate.token) consumeUsage(gate.token, 'visualise')
+      sendJson(res, 200, {
+        imageUrl: result.dataUrl,
+        provider: 'openai',
+        model: result.model,
+        mode: isRefine ? 'refine-precision' : 'interior-presentation',
+        quality: 'gpt-image',
+        visualiseMode: body.visualiseMode || 'replace',
+        access: statusForToken(gate.token),
+        shutterPose,
+      })
+      return
+    }
+
     if (provider === 'fal') {
       let imageUrls: string[]
       let model: string
@@ -394,18 +447,21 @@ async function handleVisualise(req: IncomingMessage, res: ServerResponse) {
   } catch (err) {
     const raw = err instanceof Error ? err.message : 'Visualise failed'
     const quota =
-      /quota|rate[- ]?limit|billing|RESOURCE_EXHAUSTED|exceeded your current|balance/i.test(
+      /quota|rate[- ]?limit|billing|RESOURCE_EXHAUSTED|exceeded your current|balance|insufficient_quota/i.test(
         raw,
       )
+    const provider = activeProvider()
     sendJson(res, quota ? 429 : 500, {
       error: quota
-        ? activeProvider() === 'fal'
-          ? 'Fal.ai credits are empty. Add balance at fal.ai/dashboard/billing, then Try again.'
-          : 'Google AI image quota is empty on this Gemini key. Prefer Fal.ai for the event (set FAL_KEY), or enable Google billing.'
+        ? provider === 'openai'
+          ? 'OpenAI credits empty. Add billing at platform.openai.com, then Try again.'
+          : provider === 'fal'
+            ? 'Fal.ai credits are empty. Add balance at fal.ai/dashboard/billing, then Try again.'
+            : 'Google AI image quota is empty on this Gemini key. Prefer OpenAI or Fal, or enable Google billing.'
         : raw,
       code: quota ? 'AI_QUOTA' : 'SERVER_ERROR',
       hint: quota
-        ? 'Use Fal.ai (card top-up) to avoid Google AI Studio payment issues.'
+        ? 'Top up OpenAI billing (or Fal/Gemini) then retry.'
         : undefined,
     })
   }
@@ -700,36 +756,44 @@ async function handleChat(req: IncomingMessage, res: ServerResponse) {
       .filter(Boolean)
       .join('\n')
 
+    const chatProvider = activeChatProvider()
     const { reply, model } =
-      activeProvider() === 'fal'
-        ? await falChat({
-            system: systemPrompt.slice(0, 120_000),
-            prompt: [
-              historyItems
-                .map(
-                  (h) =>
-                    `${h.role === 'assistant' ? 'Assistant' : 'Client'}: ${h.text}`,
-                )
-                .join('\n'),
-              prompt,
-            ]
-              .filter(Boolean)
-              .join('\n')
-              .slice(0, 24_000),
-            model: getFalChatModel(),
-          })
-        : await geminiChat({
+      chatProvider === 'openai'
+        ? await openaiChat({
             system: systemPrompt.slice(0, 120_000),
             prompt: prompt.slice(0, 24_000),
-            model: getChatModel(),
+            model: getOpenAiChatModel(),
             history: historyItems,
           })
+        : chatProvider === 'fal'
+          ? await falChat({
+              system: systemPrompt.slice(0, 120_000),
+              prompt: [
+                historyItems
+                  .map(
+                    (h) =>
+                      `${h.role === 'assistant' ? 'Assistant' : 'Client'}: ${h.text}`,
+                  )
+                  .join('\n'),
+                prompt,
+              ]
+                .filter(Boolean)
+                .join('\n')
+                .slice(0, 24_000),
+              model: getFalChatModel(),
+            })
+          : await geminiChat({
+              system: systemPrompt.slice(0, 120_000),
+              prompt: prompt.slice(0, 24_000),
+              model: getChatModel(),
+              history: historyItems,
+            })
 
     if (gate.token) consumeUsage(gate.token, 'chat')
 
     sendJson(res, 200, {
       reply,
-      provider: activeProvider(),
+      provider: chatProvider,
       model,
       access: statusForToken(gate.token),
     })
@@ -809,6 +873,9 @@ async function handleAiAdmin(req: IncomingMessage, res: ServerResponse) {
         subscribers: listSubscribers(),
         plans: listPlans(),
         falConfigured: aiConfigured(),
+        openaiConfigured: openaiConfigured(),
+        geminiConfigured: Boolean(getGeminiKey()),
+        provider: activeProvider(),
         requireSubscription: requireSubscription(),
       })
       return
@@ -832,6 +899,7 @@ async function handleAiAdmin(req: IncomingMessage, res: ServerResponse) {
       limits?: { visualise?: number; chat?: number; carcass?: number }
       falKey?: string
       geminiKey?: string
+      openaiKey?: string
     }
 
     const admin = assertAdmin(readAdminPin(req, body.adminPin))
@@ -887,11 +955,30 @@ async function handleAiAdmin(req: IncomingMessage, res: ServerResponse) {
       return
     }
 
+    if (action === 'set-openai-key') {
+      const key = (body.openaiKey || body.falKey || '').trim()
+      if (!key || key.length < 10) {
+        sendJson(res, 400, { error: 'Valid OpenAI API key required (sk-…)' })
+        return
+      }
+      setOpenAiKey(key)
+      sendJson(res, 200, {
+        ok: true,
+        falConfigured: aiConfigured(),
+        openaiConfigured: true,
+        provider: 'openai',
+      })
+      return
+    }
+
     if (action === 'list') {
       sendJson(res, 200, {
         subscribers: listSubscribers(),
         plans: listPlans(),
         falConfigured: aiConfigured(),
+        openaiConfigured: openaiConfigured(),
+        geminiConfigured: Boolean(getGeminiKey()),
+        provider: activeProvider(),
       })
       return
     }
@@ -941,16 +1028,35 @@ async function handleDesignConsult(req: IncomingMessage, res: ServerResponse) {
   }
 
   if (req.method === 'GET') {
+    const openai = openaiConfigured()
     const gemini = Boolean(getGeminiKey())
     const fal = falConfigured()
-    const provider = gemini ? 'gemini' : fal ? 'fal' : 'none'
+    const provider = openai
+      ? 'openai'
+      : gemini
+        ? 'gemini'
+        : fal
+          ? 'fal'
+          : 'none'
     sendJson(res, 200, {
-      configured: gemini || fal,
+      configured: openai || gemini || fal,
       provider,
       free: true,
-      chatModel: gemini ? getChatModel() : fal ? getFalChatModel() : null,
-      imageModel: gemini ? getImageModel() : fal ? getFalCreateModel() : null,
-      note: 'Free design consult — Gemini reads references; local catalog rates drive rough estimates.',
+      chatModel: openai
+        ? getOpenAiChatModel()
+        : gemini
+          ? getChatModel()
+          : fal
+            ? getFalChatModel()
+            : null,
+      imageModel: openai
+        ? getOpenAiImageModel()
+        : gemini
+          ? getImageModel()
+          : fal
+            ? getFalCreateModel()
+            : null,
+      note: 'Free design consult — ChatGPT/Gemini reads references; local catalog rates drive rough estimates.',
     })
     return
   }
@@ -962,8 +1068,9 @@ async function handleDesignConsult(req: IncomingMessage, res: ServerResponse) {
 
   if (!aiConfigured()) {
     sendJson(res, 503, {
-      error: 'Design AI is not connected — owner: paste Gemini API key in /ai-admin',
-      code: 'MISSING_GEMINI_KEY',
+      error:
+        'Design AI is not connected — owner: paste OpenAI (ChatGPT) or Gemini API key in /ai-admin',
+      code: 'MISSING_AI_KEY',
     })
     return
   }
@@ -1022,7 +1129,18 @@ async function handleDesignConsult(req: IncomingMessage, res: ServerResponse) {
       ]
 
       let replyText = ''
-      if (getGeminiKey()) {
+      let analyzeProvider: 'openai' | 'gemini' | 'fal' = 'openai'
+      if (openaiConfigured()) {
+        analyzeProvider = 'openai'
+        const { reply } = await openaiChat({
+          system,
+          prompt,
+          history: [],
+          images,
+        })
+        replyText = reply
+      } else if (getGeminiKey()) {
+        analyzeProvider = 'gemini'
         const { reply } = await geminiChat({
           system,
           prompt,
@@ -1031,6 +1149,7 @@ async function handleDesignConsult(req: IncomingMessage, res: ServerResponse) {
         })
         replyText = reply
       } else {
+        analyzeProvider = 'fal'
         const { reply } = await falChat({
           system,
           prompt: `${prompt}\n\n(Reference image attached on client; describe from text cues if needed.)`,
@@ -1081,7 +1200,7 @@ async function handleDesignConsult(req: IncomingMessage, res: ServerResponse) {
             : 'unknown',
           summary: String(insight.summary || '').slice(0, 600),
         },
-        provider: getGeminiKey() ? 'gemini' : 'fal',
+        provider: analyzeProvider,
         free: true,
       })
       return
@@ -1131,7 +1250,34 @@ async function handleDesignConsult(req: IncomingMessage, res: ServerResponse) {
     let lookA: string
     let lookB: string
 
-    if (provider === 'fal') {
+    if (provider === 'openai') {
+      const spaceImg = await loadInlineImage(body.spaceDataUrl)
+      const productImg = await loadInlineImage(body.productImageUrl)
+      const extras = await Promise.all(
+        (body.productImageUrls ?? [])
+          .slice(0, 2)
+          .map((src) => loadInlineImage(src)),
+      )
+      const dreamImg = body.dreamDataUrl
+        ? await loadInlineImage(body.dreamDataUrl)
+        : null
+
+      const a = await openaiInteriorLook({
+        prompt: `${INTERIOR_SYSTEM_PROMPT}\n\n${lookAPrompt}`,
+        images: [spaceImg, productImg, ...extras],
+      })
+      const b = await openaiInteriorLook({
+        prompt: `${INTERIOR_SYSTEM_PROMPT}\n\n${lookBPrompt}`,
+        images: [
+          spaceImg,
+          productImg,
+          ...extras,
+          ...(dreamImg ? [dreamImg] : []),
+        ],
+      })
+      lookA = a.dataUrl
+      lookB = b.dataUrl
+    } else if (provider === 'fal') {
       const roomUrl = await resolveFalImageUrl(body.spaceDataUrl, 'space.jpg')
       const productUrl = await resolveFalImageUrl(
         body.productImageUrl,
@@ -1250,16 +1396,38 @@ function attach(middlewares: Connect.Server) {
           ? 'subscriber-ai'
           : 'needs-subscription'
         : 'needs-key',
-      model: provider === 'fal' ? getFalCreateModel() : getImageModel(),
-      refineModel: provider === 'fal' ? getFalRefineModel() : getImageModel(),
-      chatModel: provider === 'fal' ? getFalChatModel() : getChatModel(),
-      quality: provider === 'fal' ? 'flux-edit' : 'flash-image',
+      model:
+        provider === 'openai'
+          ? getOpenAiImageModel()
+          : provider === 'fal'
+            ? getFalCreateModel()
+            : getImageModel(),
+      refineModel:
+        provider === 'openai'
+          ? getOpenAiImageModel()
+          : provider === 'fal'
+            ? getFalRefineModel()
+            : getImageModel(),
+      chatModel:
+        activeChatProvider() === 'openai'
+          ? getOpenAiChatModel()
+          : activeChatProvider() === 'fal'
+            ? getFalChatModel()
+            : getChatModel(),
+      quality:
+        provider === 'openai'
+          ? 'gpt-image'
+          : provider === 'fal'
+            ? 'flux-edit'
+            : 'flash-image',
       engine:
-        provider === 'fal'
-          ? 'Priyabadal Interior AI · Fal FLUX'
-          : provider === 'gemini'
-            ? 'Priyabadal Interior AI · Google Gemini Flash Image'
-            : 'Priyabadal Interior AI · not connected',
+        provider === 'openai'
+          ? 'Priyabadal Interior AI · ChatGPT / OpenAI'
+          : provider === 'fal'
+            ? 'Priyabadal Interior AI · Fal FLUX'
+            : provider === 'gemini'
+              ? 'Priyabadal Interior AI · Google Gemini Flash Image'
+              : 'Priyabadal Interior AI · not connected',
       provider,
       requireSubscription: needsSub,
     })
@@ -1273,15 +1441,18 @@ export function visualiseApiPlugin(): Plugin {
     configResolved(config) {
       hydrateGeminiEnv(config.mode)
       hydrateFalEnv(config.mode)
+      hydrateOpenAiEnv(config.mode)
     },
     configureServer(server) {
       hydrateGeminiEnv(server.config.mode)
       hydrateFalEnv(server.config.mode)
+      hydrateOpenAiEnv(server.config.mode)
       attach(server.middlewares)
     },
     configurePreviewServer(server) {
       hydrateGeminiEnv(server.config.mode)
       hydrateFalEnv(server.config.mode)
+      hydrateOpenAiEnv(server.config.mode)
       attach(server.middlewares)
     },
   }

@@ -43,6 +43,15 @@ import {
   resolveFalImageUrl,
   setFalKey,
 } from './falAi.ts'
+import {
+  getOpenAiChatModel,
+  getOpenAiImageModel,
+  hydrateOpenAiEnv,
+  openaiChat,
+  openaiConfigured,
+  openaiInteriorLook,
+  setOpenAiKey,
+} from './openaiAi.ts'
 
 type VisualiseMode = 'replace' | 'install' | 'redesign'
 
@@ -103,15 +112,25 @@ const INTERIOR_SYSTEM_PROMPT = [
 
 hydrateGeminiEnv(process.env.NODE_ENV === 'production' ? 'production' : 'development')
 hydrateFalEnv(process.env.NODE_ENV === 'production' ? 'production' : 'development')
+hydrateOpenAiEnv(process.env.NODE_ENV === 'production' ? 'production' : 'development')
 
-/** True when Fal and/or Gemini key is available. Prefer Fal for event demos. */
+/** True when OpenAI, Fal, and/or Gemini key is available. */
 function aiConfigured() {
-  return falConfigured() || Boolean(getGeminiKey())
+  return openaiConfigured() || falConfigured() || Boolean(getGeminiKey())
 }
 
-function activeProvider(): 'fal' | 'gemini' | 'none' {
+function activeProvider(): 'openai' | 'fal' | 'gemini' | 'none' {
+  // Prefer ChatGPT when owner has set OPENAI_API_KEY
+  if (openaiConfigured()) return 'openai'
   if (falConfigured()) return 'fal'
   if (getGeminiKey()) return 'gemini'
+  return 'none'
+}
+
+function activeChatProvider(): 'openai' | 'fal' | 'gemini' | 'none' {
+  if (openaiConfigured()) return 'openai'
+  if (getGeminiKey()) return 'gemini'
+  if (falConfigured()) return 'fal'
   return 'none'
 }
 
@@ -310,6 +329,40 @@ async function handleVisualise(req: IncomingMessage, res: ServerResponse) {
     const prompt = buildPrompt(body)
     const provider = activeProvider()
 
+    if (provider === 'openai') {
+      let images
+      if (isRefine) {
+        images = [await loadInlineImage(body.refineImageUrl!)]
+      } else {
+        const extraProductSrcs = (body.productImageUrls ?? [])
+          .filter((u) => typeof u === 'string' && u.length > 0)
+          .filter((u) => u !== body.productImageUrl)
+          .slice(0, 2)
+        images = await Promise.all([
+          loadInlineImage(body.roomDataUrl),
+          loadInlineImage(body.productImageUrl),
+          ...extraProductSrcs.map((src) => loadInlineImage(src)),
+        ])
+      }
+      const result = await openaiInteriorLook({
+        prompt: `${INTERIOR_SYSTEM_PROMPT}\n\n${prompt}`,
+        images,
+        model: getOpenAiImageModel(),
+      })
+      if (gate.token) consumeUsage(gate.token, 'visualise')
+      sendJson(res, 200, {
+        imageUrl: result.dataUrl,
+        provider: 'openai',
+        model: result.model,
+        mode: isRefine ? 'refine-precision' : 'interior-presentation',
+        quality: 'gpt-image',
+        visualiseMode: body.visualiseMode || 'replace',
+        access: statusForToken(gate.token),
+        shutterPose,
+      })
+      return
+    }
+
     if (provider === 'fal') {
       let imageUrls: string[]
       let model: string
@@ -394,18 +447,21 @@ async function handleVisualise(req: IncomingMessage, res: ServerResponse) {
   } catch (err) {
     const raw = err instanceof Error ? err.message : 'Visualise failed'
     const quota =
-      /quota|rate[- ]?limit|billing|RESOURCE_EXHAUSTED|exceeded your current|balance/i.test(
+      /quota|rate[- ]?limit|billing|RESOURCE_EXHAUSTED|exceeded your current|balance|insufficient_quota/i.test(
         raw,
       )
+    const provider = activeProvider()
     sendJson(res, quota ? 429 : 500, {
       error: quota
-        ? activeProvider() === 'fal'
-          ? 'Fal.ai credits are empty. Add balance at fal.ai/dashboard/billing, then Try again.'
-          : 'Google AI image quota is empty on this Gemini key. Prefer Fal.ai for the event (set FAL_KEY), or enable Google billing.'
+        ? provider === 'openai'
+          ? 'OpenAI credits empty. Add billing at platform.openai.com, then Try again.'
+          : provider === 'fal'
+            ? 'Fal.ai credits are empty. Add balance at fal.ai/dashboard/billing, then Try again.'
+            : 'Google AI image quota is empty on this Gemini key. Prefer OpenAI or Fal, or enable Google billing.'
         : raw,
       code: quota ? 'AI_QUOTA' : 'SERVER_ERROR',
       hint: quota
-        ? 'Use Fal.ai (card top-up) to avoid Google AI Studio payment issues.'
+        ? 'Top up OpenAI billing (or Fal/Gemini) then retry.'
         : undefined,
     })
   }
@@ -700,36 +756,44 @@ async function handleChat(req: IncomingMessage, res: ServerResponse) {
       .filter(Boolean)
       .join('\n')
 
+    const chatProvider = activeChatProvider()
     const { reply, model } =
-      activeProvider() === 'fal'
-        ? await falChat({
-            system: systemPrompt.slice(0, 120_000),
-            prompt: [
-              historyItems
-                .map(
-                  (h) =>
-                    `${h.role === 'assistant' ? 'Assistant' : 'Client'}: ${h.text}`,
-                )
-                .join('\n'),
-              prompt,
-            ]
-              .filter(Boolean)
-              .join('\n')
-              .slice(0, 24_000),
-            model: getFalChatModel(),
-          })
-        : await geminiChat({
+      chatProvider === 'openai'
+        ? await openaiChat({
             system: systemPrompt.slice(0, 120_000),
             prompt: prompt.slice(0, 24_000),
-            model: getChatModel(),
+            model: getOpenAiChatModel(),
             history: historyItems,
           })
+        : chatProvider === 'fal'
+          ? await falChat({
+              system: systemPrompt.slice(0, 120_000),
+              prompt: [
+                historyItems
+                  .map(
+                    (h) =>
+                      `${h.role === 'assistant' ? 'Assistant' : 'Client'}: ${h.text}`,
+                  )
+                  .join('\n'),
+                prompt,
+              ]
+                .filter(Boolean)
+                .join('\n')
+                .slice(0, 24_000),
+              model: getFalChatModel(),
+            })
+          : await geminiChat({
+              system: systemPrompt.slice(0, 120_000),
+              prompt: prompt.slice(0, 24_000),
+              model: getChatModel(),
+              history: historyItems,
+            })
 
     if (gate.token) consumeUsage(gate.token, 'chat')
 
     sendJson(res, 200, {
       reply,
-      provider: activeProvider(),
+      provider: chatProvider,
       model,
       access: statusForToken(gate.token),
     })
@@ -809,6 +873,9 @@ async function handleAiAdmin(req: IncomingMessage, res: ServerResponse) {
         subscribers: listSubscribers(),
         plans: listPlans(),
         falConfigured: aiConfigured(),
+        openaiConfigured: openaiConfigured(),
+        geminiConfigured: Boolean(getGeminiKey()),
+        provider: activeProvider(),
         requireSubscription: requireSubscription(),
       })
       return
@@ -832,6 +899,7 @@ async function handleAiAdmin(req: IncomingMessage, res: ServerResponse) {
       limits?: { visualise?: number; chat?: number; carcass?: number }
       falKey?: string
       geminiKey?: string
+      openaiKey?: string
     }
 
     const admin = assertAdmin(readAdminPin(req, body.adminPin))
@@ -887,11 +955,30 @@ async function handleAiAdmin(req: IncomingMessage, res: ServerResponse) {
       return
     }
 
+    if (action === 'set-openai-key') {
+      const key = (body.openaiKey || body.falKey || '').trim()
+      if (!key || key.length < 10) {
+        sendJson(res, 400, { error: 'Valid OpenAI API key required (sk-…)' })
+        return
+      }
+      setOpenAiKey(key)
+      sendJson(res, 200, {
+        ok: true,
+        falConfigured: aiConfigured(),
+        openaiConfigured: true,
+        provider: 'openai',
+      })
+      return
+    }
+
     if (action === 'list') {
       sendJson(res, 200, {
         subscribers: listSubscribers(),
         plans: listPlans(),
         falConfigured: aiConfigured(),
+        openaiConfigured: openaiConfigured(),
+        geminiConfigured: Boolean(getGeminiKey()),
+        provider: activeProvider(),
       })
       return
     }
@@ -900,6 +987,371 @@ async function handleAiAdmin(req: IncomingMessage, res: ServerResponse) {
   } catch (err) {
     sendJson(res, 500, {
       error: err instanceof Error ? err.message : 'Admin request failed',
+    })
+  }
+}
+
+type DesignConsultBody = {
+  action?: 'analyze' | 'dual-visualise'
+  referenceDataUrl?: string
+  spaceDataUrl?: string
+  dreamDataUrl?: string
+  prefer?: string
+  catalog?: Array<{
+    id?: string
+    name?: string
+    subcategoryId?: string
+    tagline?: string
+  }>
+  productImageUrl?: string
+  productImageUrls?: string[]
+  productName?: string
+  categoryName?: string
+  colour?: string
+  colourLabel?: string
+  widthFt?: number
+  heightFt?: number
+  depthFt?: number
+  notes?: string
+}
+
+/**
+ * Free Preferred Wardrobe design desk:
+ * - analyze Instagram / dream screenshots for materials + catalog match
+ * - dual visualise (room look A + dream-blend look B) without subscriber gate
+ * Requires server Gemini (preferred) or Fal key via /ai-admin.
+ */
+async function handleDesignConsult(req: IncomingMessage, res: ServerResponse) {
+  if (req.method === 'OPTIONS') {
+    sendOptions(res)
+    return
+  }
+
+  if (req.method === 'GET') {
+    const openai = openaiConfigured()
+    const gemini = Boolean(getGeminiKey())
+    const fal = falConfigured()
+    const provider = openai
+      ? 'openai'
+      : gemini
+        ? 'gemini'
+        : fal
+          ? 'fal'
+          : 'none'
+    sendJson(res, 200, {
+      configured: openai || gemini || fal,
+      provider,
+      free: true,
+      chatModel: openai
+        ? getOpenAiChatModel()
+        : gemini
+          ? getChatModel()
+          : fal
+            ? getFalChatModel()
+            : null,
+      imageModel: openai
+        ? getOpenAiImageModel()
+        : gemini
+          ? getImageModel()
+          : fal
+            ? getFalCreateModel()
+            : null,
+      note: 'Free design consult — ChatGPT/Gemini reads references; local catalog rates drive rough estimates.',
+    })
+    return
+  }
+
+  if (req.method !== 'POST') {
+    sendJson(res, 405, { error: 'Method not allowed' })
+    return
+  }
+
+  if (!aiConfigured()) {
+    sendJson(res, 503, {
+      error:
+        'Design AI is not connected — owner: paste OpenAI (ChatGPT) or Gemini API key in /ai-admin',
+      code: 'MISSING_AI_KEY',
+    })
+    return
+  }
+
+  try {
+    const raw = await readBody(req)
+    const body = JSON.parse(raw) as DesignConsultBody
+    const action = body.action || 'analyze'
+
+    if (action === 'analyze') {
+      if (!body.referenceDataUrl) {
+        sendJson(res, 400, { error: 'Reference / Instagram screenshot required' })
+        return
+      }
+
+      const catalogLines = (body.catalog ?? [])
+        .filter((c) => c.id && c.name)
+        .slice(0, 40)
+        .map(
+          (c) =>
+            `- ${c.id} | ${c.name} | ${c.subcategoryId || '—'} | ${c.tagline || ''}`,
+        )
+        .join('\n')
+
+      const system = [
+        'You are Priyabadal Homes Preferred Wardrobe design consultant (India).',
+        'Read the Instagram / dream wardrobe screenshot (and optional room photo).',
+        'Identify materials (PU, laminate, veneer, leatherite, glass, open shelves, LED, etc.), open vs closed shutters, and style.',
+        'Match to the CATALOG list — only use real catalog ids.',
+        'Never invent factory MRP. Rough pricing is done by the website calculator.',
+        'Return ONLY compact JSON (no markdown) with keys:',
+        'materials (string[]), shutterType (string), finishGuess (string), styleNotes (string),',
+        'suggestedProductIds (string[] max 4 catalog ids), suggestedWidthFt (number|null),',
+        'suggestedHeightFt (number|null), openOrClosed ("open"|"closed"|"mixed"|"unknown"), summary (string, 1-3 sentences).',
+      ].join('\n')
+
+      const prompt = [
+        `Client preferred wardrobe filter: ${body.prefer || 'any'}`,
+        '',
+        'CATALOG (id | name | subcategory | tagline):',
+        catalogLines || '(empty)',
+        '',
+        'IMAGE 1 = Instagram / dream wardrobe reference.',
+        body.spaceDataUrl ? 'IMAGE 2 = client room / space photo (optional).' : '',
+        'Analyse materials and suggest best Priyabadal Preferred Wardrobe matches.',
+      ]
+        .filter(Boolean)
+        .join('\n')
+
+      const images = [
+        await loadInlineImage(body.referenceDataUrl),
+        ...(body.spaceDataUrl?.startsWith('data:image') ||
+        body.spaceDataUrl?.startsWith('http')
+          ? [await loadInlineImage(body.spaceDataUrl)]
+          : []),
+      ]
+
+      let replyText = ''
+      let analyzeProvider: 'openai' | 'gemini' | 'fal' = 'openai'
+      if (openaiConfigured()) {
+        analyzeProvider = 'openai'
+        const { reply } = await openaiChat({
+          system,
+          prompt,
+          history: [],
+          images,
+        })
+        replyText = reply
+      } else if (getGeminiKey()) {
+        analyzeProvider = 'gemini'
+        const { reply } = await geminiChat({
+          system,
+          prompt,
+          history: [],
+          images,
+        })
+        replyText = reply
+      } else {
+        analyzeProvider = 'fal'
+        const { reply } = await falChat({
+          system,
+          prompt: `${prompt}\n\n(Reference image attached on client; describe from text cues if needed.)`,
+          model: getFalChatModel(),
+        })
+        replyText = reply
+      }
+
+      const jsonMatch = replyText.match(/\{[\s\S]*\}/)
+      let insight: Record<string, unknown>
+      try {
+        insight = JSON.parse(jsonMatch?.[0] || replyText) as Record<string, unknown>
+      } catch {
+        insight = {
+          materials: [],
+          shutterType: 'unknown',
+          finishGuess: 'see summary',
+          styleNotes: '',
+          suggestedProductIds: [],
+          openOrClosed: 'unknown',
+          summary: replyText.slice(0, 500),
+        }
+      }
+
+      sendJson(res, 200, {
+        insight: {
+          materials: Array.isArray(insight.materials)
+            ? insight.materials.map(String).slice(0, 8)
+            : [],
+          shutterType: String(insight.shutterType || 'unknown'),
+          finishGuess: String(insight.finishGuess || ''),
+          styleNotes: String(insight.styleNotes || ''),
+          suggestedProductIds: Array.isArray(insight.suggestedProductIds)
+            ? insight.suggestedProductIds.map(String).slice(0, 4)
+            : [],
+          suggestedWidthFt:
+            typeof insight.suggestedWidthFt === 'number'
+              ? insight.suggestedWidthFt
+              : undefined,
+          suggestedHeightFt:
+            typeof insight.suggestedHeightFt === 'number'
+              ? insight.suggestedHeightFt
+              : undefined,
+          openOrClosed: ['open', 'closed', 'mixed', 'unknown'].includes(
+            String(insight.openOrClosed),
+          )
+            ? insight.openOrClosed
+            : 'unknown',
+          summary: String(insight.summary || '').slice(0, 600),
+        },
+        provider: analyzeProvider,
+        free: true,
+      })
+      return
+    }
+
+    // dual-visualise — free path (no subscriber gate)
+    if (!body.spaceDataUrl || !body.productImageUrl || !body.productName) {
+      sendJson(res, 400, { error: 'Space photo and preferred wardrobe product required' })
+      return
+    }
+
+    const baseBody: VisualiseBody = {
+      roomDataUrl: body.spaceDataUrl,
+      productImageUrl: body.productImageUrl,
+      productImageUrls: body.productImageUrls,
+      productName: body.productName,
+      categoryName: body.categoryName || 'Preferred Wardrobe',
+      colour: body.colour || '#f4f1ea',
+      colourLabel: body.colourLabel || 'Ivory White',
+      widthFt: body.widthFt,
+      heightFt: body.heightFt,
+      depthFt: body.depthFt,
+      notes: body.notes,
+      inputKind: 'photo',
+      visualiseMode: 'replace',
+    }
+
+    const lookAPrompt = buildPrompt({ ...baseBody, visualiseMode: 'replace' })
+    const lookBPrompt = buildPrompt({
+      ...baseBody,
+      visualiseMode: 'redesign',
+      productImageUrls: [
+        ...(body.productImageUrls ?? []),
+        ...(body.dreamDataUrl ? [body.dreamDataUrl] : []),
+      ].filter(Boolean),
+      notes: [
+        body.notes || '',
+        body.dreamDataUrl
+          ? 'Also respect the dream/Instagram reference mood and materials while keeping Priyabadal product identity.'
+          : '',
+      ]
+        .filter(Boolean)
+        .join(' '),
+    })
+
+    const provider = activeProvider()
+    let lookA: string
+    let lookB: string
+
+    if (provider === 'openai') {
+      const spaceImg = await loadInlineImage(body.spaceDataUrl)
+      const productImg = await loadInlineImage(body.productImageUrl)
+      const extras = await Promise.all(
+        (body.productImageUrls ?? [])
+          .slice(0, 2)
+          .map((src) => loadInlineImage(src)),
+      )
+      const dreamImg = body.dreamDataUrl
+        ? await loadInlineImage(body.dreamDataUrl)
+        : null
+
+      const a = await openaiInteriorLook({
+        prompt: `${INTERIOR_SYSTEM_PROMPT}\n\n${lookAPrompt}`,
+        images: [spaceImg, productImg, ...extras],
+      })
+      const b = await openaiInteriorLook({
+        prompt: `${INTERIOR_SYSTEM_PROMPT}\n\n${lookBPrompt}`,
+        images: [
+          spaceImg,
+          productImg,
+          ...extras,
+          ...(dreamImg ? [dreamImg] : []),
+        ],
+      })
+      lookA = a.dataUrl
+      lookB = b.dataUrl
+    } else if (provider === 'fal') {
+      const roomUrl = await resolveFalImageUrl(body.spaceDataUrl, 'space.jpg')
+      const productUrl = await resolveFalImageUrl(
+        body.productImageUrl,
+        'wardrobe.jpg',
+      )
+      const extras = await Promise.all(
+        (body.productImageUrls ?? [])
+          .slice(0, 2)
+          .map((src, i) => resolveFalImageUrl(src, `extra-${i}.jpg`)),
+      )
+      const dreamUrl = body.dreamDataUrl
+        ? await resolveFalImageUrl(body.dreamDataUrl, 'dream.jpg')
+        : null
+
+      const a = await falEditImage({
+        imageUrls: [roomUrl, productUrl, ...extras],
+        prompt: `${INTERIOR_SYSTEM_PROMPT}\n\n${lookAPrompt}`,
+        model: getFalCreateModel(),
+      })
+      const b = await falEditImage({
+        imageUrls: [roomUrl, productUrl, ...extras, ...(dreamUrl ? [dreamUrl] : [])],
+        prompt: `${INTERIOR_SYSTEM_PROMPT}\n\n${lookBPrompt}`,
+        model: getFalCreateModel(),
+      })
+      lookA = a.imageUrl
+      lookB = b.imageUrl
+    } else {
+      const spaceImg = await loadInlineImage(body.spaceDataUrl)
+      const productImg = await loadInlineImage(body.productImageUrl)
+      const extras = await Promise.all(
+        (body.productImageUrls ?? [])
+          .slice(0, 2)
+          .map((src) => loadInlineImage(src)),
+      )
+      const dreamImg = body.dreamDataUrl
+        ? await loadInlineImage(body.dreamDataUrl)
+        : null
+
+      const a = await geminiEditImage({
+        images: [spaceImg, productImg, ...extras],
+        prompt: lookAPrompt,
+        system: INTERIOR_SYSTEM_PROMPT,
+      })
+      const b = await geminiEditImage({
+        images: [
+          spaceImg,
+          productImg,
+          ...extras,
+          ...(dreamImg ? [dreamImg] : []),
+        ],
+        prompt: lookBPrompt,
+        system: INTERIOR_SYSTEM_PROMPT,
+      })
+      lookA = a.dataUrl
+      lookB = b.dataUrl
+    }
+
+    sendJson(res, 200, {
+      lookA,
+      lookB,
+      provider,
+      free: true,
+    })
+  } catch (err) {
+    const raw = err instanceof Error ? err.message : 'Design consult failed'
+    const quota =
+      /quota|rate[- ]?limit|billing|RESOURCE_EXHAUSTED|exceeded your current|balance/i.test(
+        raw,
+      )
+    sendJson(res, quota ? 429 : 500, {
+      error: quota
+        ? 'AI image quota empty — top up Gemini/Fal billing, or try again later.'
+        : raw,
+      code: quota ? 'AI_QUOTA' : 'SERVER_ERROR',
     })
   }
 }
@@ -926,6 +1378,9 @@ function attach(middlewares: Connect.Server) {
   middlewares.use('/api/chat', (req, res, next) => {
     void handleChat(req, res).catch(next)
   })
+  middlewares.use('/api/design-consult', (req, res, next) => {
+    void handleDesignConsult(req, res).catch(next)
+  })
   middlewares.use('/api/visualise-status', (req, res) => {
     const token = readAccessToken(req)
     const access = statusForToken(token)
@@ -941,16 +1396,38 @@ function attach(middlewares: Connect.Server) {
           ? 'subscriber-ai'
           : 'needs-subscription'
         : 'needs-key',
-      model: provider === 'fal' ? getFalCreateModel() : getImageModel(),
-      refineModel: provider === 'fal' ? getFalRefineModel() : getImageModel(),
-      chatModel: provider === 'fal' ? getFalChatModel() : getChatModel(),
-      quality: provider === 'fal' ? 'flux-edit' : 'flash-image',
+      model:
+        provider === 'openai'
+          ? getOpenAiImageModel()
+          : provider === 'fal'
+            ? getFalCreateModel()
+            : getImageModel(),
+      refineModel:
+        provider === 'openai'
+          ? getOpenAiImageModel()
+          : provider === 'fal'
+            ? getFalRefineModel()
+            : getImageModel(),
+      chatModel:
+        activeChatProvider() === 'openai'
+          ? getOpenAiChatModel()
+          : activeChatProvider() === 'fal'
+            ? getFalChatModel()
+            : getChatModel(),
+      quality:
+        provider === 'openai'
+          ? 'gpt-image'
+          : provider === 'fal'
+            ? 'flux-edit'
+            : 'flash-image',
       engine:
-        provider === 'fal'
-          ? 'Priyabadal Interior AI · Fal FLUX'
-          : provider === 'gemini'
-            ? 'Priyabadal Interior AI · Google Gemini Flash Image'
-            : 'Priyabadal Interior AI · not connected',
+        provider === 'openai'
+          ? 'Priyabadal Interior AI · ChatGPT / OpenAI'
+          : provider === 'fal'
+            ? 'Priyabadal Interior AI · Fal FLUX'
+            : provider === 'gemini'
+              ? 'Priyabadal Interior AI · Google Gemini Flash Image'
+              : 'Priyabadal Interior AI · not connected',
       provider,
       requireSubscription: needsSub,
     })
@@ -964,15 +1441,18 @@ export function visualiseApiPlugin(): Plugin {
     configResolved(config) {
       hydrateGeminiEnv(config.mode)
       hydrateFalEnv(config.mode)
+      hydrateOpenAiEnv(config.mode)
     },
     configureServer(server) {
       hydrateGeminiEnv(server.config.mode)
       hydrateFalEnv(server.config.mode)
+      hydrateOpenAiEnv(server.config.mode)
       attach(server.middlewares)
     },
     configurePreviewServer(server) {
       hydrateGeminiEnv(server.config.mode)
       hydrateFalEnv(server.config.mode)
+      hydrateOpenAiEnv(server.config.mode)
       attach(server.middlewares)
     },
   }

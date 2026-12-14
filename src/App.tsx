@@ -22,6 +22,7 @@ import { AiSubscribePage } from './pages/AiSubscribePage'
 import { AiAdminPage } from './pages/AiAdminPage'
 import { KitchMockPage } from './pages/KitchMockPage'
 import { FurnicherAiPage } from './pages/FurnicherAiPage'
+import { DesignConsultPage } from './pages/DesignConsultPage'
 import './App.css'
 
 /** Old Design / Visualise / Carcass Planner URLs → unified Chat hub */
@@ -88,7 +89,9 @@ export default function App() {
           <Route path="shop/:categoryId" element={<ShopPage />} />
           <Route path="shop/:categoryId/:subcategoryId" element={<ShopPage />} />
           <Route path="product/:productId" element={<ProductPage />} />
-          <Route path="design" element={<RedirectToChat />} />
+          <Route path="design-consult" element={<DesignConsultPage />} />
+          <Route path="preferred-wardrobe" element={<Navigate to="/design-consult" replace />} />
+          <Route path="design" element={<DesignConsultPage />} />
           <Route path="visualise" element={<RedirectToChat />} />
           <Route path="carcass" element={<RedirectToChat />} />
           <Route path="guides/carcass-assembly" element={<CarcassAssemblyPage />} />

@@ -32,8 +32,8 @@ export const DESIGN_ROOMS: DesignRoomOption[] = [
   },
   {
     id: 'wardrobe',
-    name: 'Wardrobe',
-    blurb: 'Bedroom wardrobe or walk-in dressing',
+    name: 'Preferred Wardrobe',
+    blurb: 'Pick a preferred style, then visualise with your room + dream reference',
     image: '/products/categories/wardrobe.jpg',
   },
   {

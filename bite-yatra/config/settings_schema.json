@@ -1,0 +1,246 @@
+[
+  {
+    "name": "theme_info",
+    "theme_name": "Mission 25 Commerce",
+    "theme_author": "Mission 25",
+    "theme_version": "1.0.0",
+    "theme_documentation_url": "https://github.com/buntymakhija370-spec/priya-badal-home",
+    "theme_support_url": "https://github.com/buntymakhija370-spec/priya-badal-home"
+  },
+  {
+    "name": "Brand",
+    "settings": [
+      {
+        "type": "text",
+        "id": "brand_name",
+        "label": "Brand name",
+        "default": "Bite Yatra"
+      },
+      {
+        "type": "textarea",
+        "id": "brand_tagline",
+        "label": "Tagline",
+        "default": "Regional Indian food, sourced from specialist makers."
+      },
+      {
+        "type": "image_picker",
+        "id": "logo",
+        "label": "Logo"
+      },
+      {
+        "type": "range",
+        "id": "logo_width",
+        "min": 80,
+        "max": 240,
+        "step": 4,
+        "unit": "px",
+        "label": "Logo width",
+        "default": 140
+      },
+      {
+        "type": "image_picker",
+        "id": "favicon",
+        "label": "Favicon"
+      }
+    ]
+  },
+  {
+    "name": "Colours",
+    "settings": [
+      {
+        "type": "color",
+        "id": "color_background",
+        "label": "Background",
+        "default": "#F6F0E6"
+      },
+      {
+        "type": "color",
+        "id": "color_surface",
+        "label": "Surface",
+        "default": "#FFF9F2"
+      },
+      {
+        "type": "color",
+        "id": "color_text",
+        "label": "Text",
+        "default": "#1C2420"
+      },
+      {
+        "type": "color",
+        "id": "color_muted",
+        "label": "Muted text",
+        "default": "#5C564E"
+      },
+      {
+        "type": "color",
+        "id": "color_primary",
+        "label": "Primary",
+        "default": "#B8432F"
+      },
+      {
+        "type": "color",
+        "id": "color_primary_text",
+        "label": "Text on primary",
+        "default": "#FFF9F2"
+      },
+      {
+        "type": "color",
+        "id": "color_secondary",
+        "label": "Secondary",
+        "default": "#1C3A30"
+      },
+      {
+        "type": "color",
+        "id": "color_accent",
+        "label": "Accent",
+        "default": "#C4922A"
+      },
+      {
+        "type": "color",
+        "id": "color_border",
+        "label": "Border",
+        "default": "#E2D6C6"
+      }
+    ]
+  },
+  {
+    "name": "Typography",
+    "settings": [
+      {
+        "type": "paragraph",
+        "content": "Headings use the self-hosted Fraunces files and body text uses Source Sans 3. Replace assets/fraunces-latin.woff2 and assets/source-sans-3-latin.woff2 to restyle another Mission 25 brand, then update the font-family names in assets/theme.css."
+      }
+    ]
+  },
+  {
+    "name": "Cart and inventory",
+    "settings": [
+      {
+        "type": "select",
+        "id": "cart_type",
+        "label": "Cart type",
+        "options": [
+          { "value": "drawer", "label": "Drawer" },
+          { "value": "page", "label": "Cart page" }
+        ],
+        "default": "drawer"
+      },
+      {
+        "type": "checkbox",
+        "id": "show_inventory",
+        "label": "Show Shopify inventory quantity when stock is tracked",
+        "default": true
+      },
+      {
+        "type": "range",
+        "id": "low_stock_threshold",
+        "min": 1,
+        "max": 20,
+        "step": 1,
+        "label": "Low stock threshold",
+        "default": 5
+      },
+      {
+        "type": "text",
+        "id": "shipping_note",
+        "label": "Default shipping note",
+        "default": "Shipping rates and delivery estimates are calculated at Shopify checkout.",
+        "info": "Shown on product pages when a product has no shipping metafield."
+      }
+    ]
+  },
+  {
+    "name": "Product details",
+    "settings": [
+      {
+        "type": "paragraph",
+        "content": "Product pages read these Shopify metafields when they are filled in. Empty fields stay hidden. Do not add claims that the maker has not supplied."
+      },
+      {
+        "type": "text",
+        "id": "metafield_namespace",
+        "label": "Metafield namespace",
+        "default": "custom"
+      },
+      {
+        "type": "text",
+        "id": "metafield_ingredients",
+        "label": "Ingredients key",
+        "default": "ingredients"
+      },
+      {
+        "type": "text",
+        "id": "metafield_allergens",
+        "label": "Allergens key",
+        "default": "allergens"
+      },
+      {
+        "type": "text",
+        "id": "metafield_net_weight",
+        "label": "Net weight key",
+        "default": "net_weight"
+      },
+      {
+        "type": "text",
+        "id": "metafield_shelf_life",
+        "label": "Shelf life key",
+        "default": "shelf_life"
+      },
+      {
+        "type": "text",
+        "id": "metafield_origin",
+        "label": "Origin key",
+        "default": "origin"
+      },
+      {
+        "type": "text",
+        "id": "metafield_shipping",
+        "label": "Shipping information key",
+        "default": "shipping_information"
+      },
+      {
+        "type": "text",
+        "id": "metafield_maker",
+        "label": "Maker name key",
+        "default": "maker_name"
+      }
+    ]
+  },
+  {
+    "name": "Meta Pixel",
+    "settings": [
+      {
+        "type": "text",
+        "id": "meta_pixel_id",
+        "label": "Meta Pixel ID",
+        "info": "Leave blank to keep the pixel unloaded. The theme sends PageView, ViewContent, AddToCart, and InitiateCheckout when an ID is set."
+      }
+    ]
+  },
+  {
+    "name": "Social",
+    "settings": [
+      {
+        "type": "text",
+        "id": "social_instagram",
+        "label": "Instagram URL"
+      },
+      {
+        "type": "text",
+        "id": "social_facebook",
+        "label": "Facebook URL"
+      }
+    ]
+  },
+  {
+    "name": "Search engine listing",
+    "settings": [
+      {
+        "type": "textarea",
+        "id": "seo_home_description",
+        "label": "Homepage meta description",
+        "default": "Bite Yatra sells curated regional Indian food products and tasting boxes from specialist makers."
+      }
+    ]
+  }
+]

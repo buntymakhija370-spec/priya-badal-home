@@ -1,0 +1,28 @@
+{% if section.settings.text != blank %}
+  <div class="announcement" role="region" aria-label="Announcement">
+    {% if section.settings.link != blank %}
+      <a href="{{ section.settings.link }}">{{ section.settings.text | escape }}</a>
+    {% else %}
+      <p>{{ section.settings.text | escape }}</p>
+    {% endif %}
+  </div>
+{% endif %}
+
+{% schema %}
+{
+  "name": "Announcement bar",
+  "settings": [
+    {
+      "type": "text",
+      "id": "text",
+      "label": "Text",
+      "default": "Curated regional food products and tasting boxes."
+    },
+    {
+      "type": "url",
+      "id": "link",
+      "label": "Link"
+    }
+  ]
+}
+{% endschema %}

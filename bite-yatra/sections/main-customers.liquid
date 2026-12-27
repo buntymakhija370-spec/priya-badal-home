@@ -1,0 +1,62 @@
+<section class="page-content">
+  <div class="page-width">
+    <h1>{{ page_title | default: 'Account' | escape }}</h1>
+    {% case template.name %}
+      {% when 'login' %}
+        {% form 'customer_login' %}
+          <div class="field">
+            <label for="CustomerEmail">{{ 'customer.email' | t }}</label>
+            <input id="CustomerEmail" type="email" name="customer[email]" autocomplete="email" required>
+          </div>
+          <div class="field">
+            <label for="CustomerPassword">{{ 'customer.password' | t }}</label>
+            <input id="CustomerPassword" type="password" name="customer[password]" autocomplete="current-password" required>
+          </div>
+          <button class="button" type="submit">{{ 'customer.login' | t }}</button>
+        {% endform %}
+        <p><a href="{{ routes.account_register_url }}">{{ 'customer.register' | t }}</a></p>
+      {% when 'register' %}
+        {% form 'create_customer' %}
+          <div class="field">
+            <label for="RegisterFirst">First name</label>
+            <input id="RegisterFirst" type="text" name="customer[first_name]" autocomplete="given-name">
+          </div>
+          <div class="field">
+            <label for="RegisterLast">Last name</label>
+            <input id="RegisterLast" type="text" name="customer[last_name]" autocomplete="family-name">
+          </div>
+          <div class="field">
+            <label for="RegisterEmail">{{ 'customer.email' | t }}</label>
+            <input id="RegisterEmail" type="email" name="customer[email]" autocomplete="email" required>
+          </div>
+          <div class="field">
+            <label for="RegisterPassword">{{ 'customer.password' | t }}</label>
+            <input id="RegisterPassword" type="password" name="customer[password]" autocomplete="new-password" required>
+          </div>
+          <button class="button" type="submit">{{ 'customer.register' | t }}</button>
+        {% endform %}
+      {% when 'account' %}
+        <p><a href="{{ routes.account_logout_url }}">{{ 'customer.logout' | t }}</a></p>
+        <h2>{{ 'customer.orders' | t }}</h2>
+        {% if customer.orders.size > 0 %}
+          <ul>
+            {% for order in customer.orders %}
+              <li><a href="{{ order.customer_url }}">{{ order.name }} · {{ order.total_price | money }}</a></li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="empty-state">No orders yet. Orders placed through Shopify checkout appear here.</p>
+        {% endif %}
+      {% else %}
+        <p class="lede">Account pages use Shopify customer accounts, checkout, and order history.</p>
+        <p><a class="button" href="{{ routes.account_login_url }}">{{ 'customer.login' | t }}</a></p>
+    {% endcase %}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Customer account",
+  "settings": []
+}
+{% endschema %}

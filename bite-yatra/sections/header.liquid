@@ -1,0 +1,82 @@
+<header class="site-header">
+  <div class="page-width site-header__bar">
+    <button
+      class="icon-button header-menu-toggle"
+      type="button"
+      data-menu-toggle
+      aria-expanded="false"
+      aria-controls="MobileNav"
+    >
+      <span class="visually-hidden">{{ 'general.menu' | t }}</span>
+      {% render 'icon', name: 'menu' %}
+    </button>
+
+    <a class="site-header__brand" href="{{ routes.root_url }}">
+      {% if settings.logo != blank %}
+        {{ settings.logo | image_url: width: 280 | image_tag: alt: settings.brand_name, widths: '140, 280' }}
+      {% else %}
+        <span>{{ settings.brand_name | default: shop.name | escape }}</span>
+      {% endif %}
+    </a>
+
+    <nav class="site-nav" aria-label="Primary">
+      <ul class="site-nav__list">
+        {% if section.settings.menu != blank %}
+          {% for link in section.settings.menu.links %}
+            <li><a href="{{ link.url }}" {% if link.current %}aria-current="page"{% endif %}>{{ link.title | escape }}</a></li>
+          {% endfor %}
+        {% else %}
+          <li><a href="{{ routes.all_products_collection_url }}">Shop</a></li>
+          <li><a href="{{ routes.collections_url }}">Cities</a></li>
+          <li><a href="/collections/tasting-boxes">Tasting boxes</a></li>
+          <li><a href="/pages/about">About</a></li>
+        {% endif %}
+      </ul>
+    </nav>
+
+    <div class="site-header__actions">
+      <a class="icon-button" href="{{ routes.search_url }}">
+        <span class="visually-hidden">{{ 'general.search' | t }}</span>
+        {% render 'icon', name: 'search' %}
+      </a>
+      <a class="icon-button" href="{{ routes.account_url }}">
+        <span class="visually-hidden">{{ 'general.account' | t }}</span>
+        {% render 'icon', name: 'account' %}
+      </a>
+      <a class="icon-button cart-link" href="{{ routes.cart_url }}" {% if settings.cart_type == 'drawer' %}data-cart-open{% endif %}>
+        <span class="visually-hidden">{{ 'general.cart' | t }}</span>
+        {% render 'icon', name: 'cart' %}
+        <span class="cart-count" data-cart-count {% if cart.item_count == 0 %}hidden{% endif %}>{{ cart.item_count }}</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="mobile-nav page-width" id="MobileNav" data-mobile-nav>
+    <ul class="mobile-nav__list">
+      {% if section.settings.menu != blank %}
+        {% for link in section.settings.menu.links %}
+          <li><a href="{{ link.url }}">{{ link.title | escape }}</a></li>
+        {% endfor %}
+      {% else %}
+        <li><a href="{{ routes.all_products_collection_url }}">Shop</a></li>
+        <li><a href="{{ routes.collections_url }}">Cities</a></li>
+        <li><a href="/collections/tasting-boxes">Tasting boxes</a></li>
+        <li><a href="/pages/about">About</a></li>
+      {% endif %}
+    </ul>
+  </div>
+</header>
+
+{% schema %}
+{
+  "name": "Header",
+  "settings": [
+    {
+      "type": "link_list",
+      "id": "menu",
+      "label": "Menu",
+      "default": "main-menu"
+    }
+  ]
+}
+{% endschema %}

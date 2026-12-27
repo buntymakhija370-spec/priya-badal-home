@@ -1,0 +1,14 @@
+<section class="page-content">
+  <div class="page-width">
+    <h1>{{ '404.title' | t }}</h1>
+    <p class="lede">{{ '404.text' | t }}</p>
+    <p><a class="button" href="{{ routes.root_url }}">{{ '404.link' | t }}</a></p>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "404",
+  "settings": []
+}
+{% endschema %}

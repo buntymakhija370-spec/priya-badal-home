@@ -1,0 +1,55 @@
+{%- liquid
+  assign card_product = product
+  assign card_variant = card_product.selected_or_first_available_variant
+  assign ns = settings.metafield_namespace | default: 'custom'
+  assign origin_key = settings.metafield_origin | default: 'origin'
+  assign weight_key = settings.metafield_net_weight | default: 'net_weight'
+  assign origin = card_product.metafields[ns][origin_key].value
+  assign net_weight = card_product.metafields[ns][weight_key].value
+-%}
+<article class="product-card">
+  <a class="product-card__media" href="{{ card_product.url }}" aria-label="{{ card_product.title | escape }}">
+    {% if card_product.featured_image %}
+      {{
+        card_product.featured_image
+        | image_url: width: 720
+        | image_tag:
+          loading: 'lazy',
+          widths: '360, 540, 720',
+          sizes: '(min-width: 990px) 25vw, (min-width: 750px) 33vw, 50vw',
+          alt: card_product.featured_image.alt | default: card_product.title
+      }}
+    {% else %}
+      {% render 'illustration', name: 'jar' %}
+    {% endif %}
+  </a>
+  <div class="product-card__body">
+    {% if origin != blank %}
+      <p class="eyebrow">{{ origin | escape }}</p>
+    {% elsif card_product.vendor != blank %}
+      <p class="eyebrow">{{ card_product.vendor | escape }}</p>
+    {% endif %}
+    <h3 class="product-card__title">
+      <a href="{{ card_product.url }}">{{ card_product.title | escape }}</a>
+    </h3>
+    {% if net_weight != blank %}
+      <p class="product-card__meta">{{ net_weight | escape }}</p>
+    {% endif %}
+    {% render 'price', product: card_product %}
+    {% if card_product.available and card_product.has_only_default_variant %}
+      {% form 'product', card_product, class: 'product-card__form', data-product-form: '' %}
+        <input type="hidden" name="id" value="{{ card_variant.id }}">
+        <input type="hidden" name="quantity" value="1">
+        <button class="button button--small" type="submit" name="add">
+          {{ 'products.add_to_cart' | t }}
+        </button>
+      {% endform %}
+    {% elsif card_product.available %}
+      <a class="button button--small button--secondary" href="{{ card_product.url }}">
+        {{ 'products.choose_options' | t }}
+      </a>
+    {% else %}
+      <p class="product-card__sold">{{ 'products.sold_out' | t }}</p>
+    {% endif %}
+  </div>
+</article>

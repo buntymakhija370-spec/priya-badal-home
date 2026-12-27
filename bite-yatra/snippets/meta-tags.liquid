@@ -1,0 +1,49 @@
+{%- liquid
+  assign brand = settings.brand_name | default: shop.name
+  assign seo_title = page_title
+  if template.name == 'index'
+    assign seo_title = brand
+    if settings.brand_tagline != blank
+      assign seo_title = brand | append: ' — ' | append: settings.brand_tagline
+    endif
+  elsif page_title == blank
+    assign seo_title = brand
+  endif
+
+  assign seo_description = page_description
+  if seo_description == blank and template.name == 'index'
+    assign seo_description = settings.seo_home_description
+  endif
+  if seo_description == blank
+    assign seo_description = settings.brand_tagline
+  endif
+
+  assign og_image = blank
+  if template.name == 'product' and product.featured_image
+    assign og_image = product.featured_image | image_url: width: 1200
+  elsif template.name == 'collection' and collection.image
+    assign og_image = collection.image | image_url: width: 1200
+  elsif settings.logo != blank
+    assign og_image = settings.logo | image_url: width: 1200
+  endif
+-%}
+<title>{{ seo_title | escape }}</title>
+{% if seo_description != blank %}
+  <meta name="description" content="{{ seo_description | strip_html | truncate: 160 | escape }}">
+{% endif %}
+<link rel="canonical" href="{{ canonical_url }}">
+<meta property="og:site_name" content="{{ brand | escape }}">
+<meta property="og:title" content="{{ seo_title | escape }}">
+<meta property="og:type" content="{% if template.name == 'product' %}product{% else %}website{% endif %}">
+<meta property="og:url" content="{{ canonical_url }}">
+{% if seo_description != blank %}
+  <meta property="og:description" content="{{ seo_description | strip_html | truncate: 160 | escape }}">
+{% endif %}
+{% if og_image != blank %}
+  <meta property="og:image" content="{{ og_image }}">
+{% endif %}
+<meta name="twitter:card" content="summary_large_image">
+{% if template.name == 'product' %}
+  <meta property="og:price:amount" content="{{ product.price | money_without_currency | strip_html }}">
+  <meta property="og:price:currency" content="{{ cart.currency.iso_code | default: shop.currency }}">
+{% endif %}

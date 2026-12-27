@@ -1,0 +1,230 @@
+{
+  "note": "Sample catalog for theme preview only. These are not live Bite Yatra products, makers, reviews, or claims.",
+  "collections": [
+    {
+      "handle": "all",
+      "title": "All products",
+      "description": "Sample collection used to preview product cards."
+    },
+    {
+      "handle": "lucknow",
+      "title": "Lucknow",
+      "description": "Sample city collection for the preview storefront."
+    },
+    {
+      "handle": "kolkata",
+      "title": "Kolkata",
+      "description": "Sample city collection for the preview storefront."
+    },
+    {
+      "handle": "jaipur",
+      "title": "Jaipur",
+      "description": "Sample city collection for the preview storefront."
+    },
+    {
+      "handle": "kochi",
+      "title": "Kochi",
+      "description": "Sample city collection for the preview storefront."
+    },
+    {
+      "handle": "amritsar",
+      "title": "Amritsar",
+      "description": "Sample city collection for the preview storefront."
+    },
+    {
+      "handle": "hyderabad",
+      "title": "Hyderabad",
+      "description": "Sample city collection for the preview storefront."
+    },
+    {
+      "handle": "tasting-boxes",
+      "title": "Tasting boxes",
+      "description": "Sample tasting-box collection for the preview storefront."
+    }
+  ],
+  "products": [
+    {
+      "id": 101,
+      "handle": "sample-lucknow-jar",
+      "title": "Sample product: Lucknow pantry jar",
+      "vendor": "Sample maker field",
+      "description": "<p>Sample product used only to preview the product page. Replace this with a live Shopify product.</p>",
+      "price": 45000,
+      "available": true,
+      "inventory_quantity": 8,
+      "collections": ["all", "lucknow"],
+      "image": "/preview-assets/sample-jar.svg",
+      "metafields": {
+        "ingredients": "Sample data: add the maker’s ingredient list in Shopify.",
+        "allergens": "Sample data: add allergen information in Shopify.",
+        "net_weight": "Sample data: 250 g",
+        "shelf_life": "Sample data: add shelf life in Shopify.",
+        "origin": "Lucknow",
+        "shipping_information": "",
+        "maker_name": "Sample maker field"
+      }
+    },
+    {
+      "id": 102,
+      "handle": "sample-kolkata-tin",
+      "title": "Sample product: Kolkata pantry tin",
+      "vendor": "Sample maker field",
+      "description": "<p>Sample product used only to preview the product page. Replace this with a live Shopify product.</p>",
+      "price": 38000,
+      "available": true,
+      "inventory_quantity": 3,
+      "collections": ["all", "kolkata"],
+      "image": "/preview-assets/sample-tin.svg",
+      "metafields": {
+        "ingredients": "Sample data: add the maker’s ingredient list in Shopify.",
+        "allergens": "Sample data: add allergen information in Shopify.",
+        "net_weight": "Sample data: 200 g",
+        "shelf_life": "Sample data: add shelf life in Shopify.",
+        "origin": "Kolkata",
+        "shipping_information": "",
+        "maker_name": "Sample maker field"
+      }
+    },
+    {
+      "id": 103,
+      "handle": "sample-jaipur-pack",
+      "title": "Sample product: Jaipur pantry pack",
+      "vendor": "Sample maker field",
+      "description": "<p>Sample product used only to preview the product page. Replace this with a live Shopify product.</p>",
+      "price": 52000,
+      "compare_at_price": 60000,
+      "available": true,
+      "inventory_quantity": 12,
+      "collections": ["all", "jaipur"],
+      "image": "/preview-assets/sample-pack.svg",
+      "metafields": {
+        "ingredients": "Sample data: add the maker’s ingredient list in Shopify.",
+        "allergens": "Sample data: add allergen information in Shopify.",
+        "net_weight": "Sample data: 300 g",
+        "shelf_life": "Sample data: add shelf life in Shopify.",
+        "origin": "Jaipur",
+        "shipping_information": "",
+        "maker_name": "Sample maker field"
+      }
+    },
+    {
+      "id": 104,
+      "handle": "sample-kochi-jar",
+      "title": "Sample product: Kochi pantry jar",
+      "vendor": "Sample maker field",
+      "description": "<p>Sample product used only to preview the product page. Replace this with a live Shopify product.</p>",
+      "price": 41000,
+      "available": false,
+      "inventory_quantity": 0,
+      "collections": ["all", "kochi"],
+      "image": "/preview-assets/sample-jar.svg",
+      "metafields": {
+        "ingredients": "Sample data: add the maker’s ingredient list in Shopify.",
+        "allergens": "Sample data: add allergen information in Shopify.",
+        "net_weight": "Sample data: 180 g",
+        "shelf_life": "Sample data: add shelf life in Shopify.",
+        "origin": "Kochi",
+        "shipping_information": "",
+        "maker_name": "Sample maker field"
+      }
+    },
+    {
+      "id": 105,
+      "handle": "sample-amritsar-tin",
+      "title": "Sample product: Amritsar pantry tin",
+      "vendor": "Sample maker field",
+      "description": "<p>Sample product used only to preview the product page. Replace this with a live Shopify product.</p>",
+      "price": 36000,
+      "available": true,
+      "inventory_quantity": 6,
+      "collections": ["all", "amritsar"],
+      "image": "/preview-assets/sample-tin.svg",
+      "metafields": {
+        "ingredients": "Sample data: add the maker’s ingredient list in Shopify.",
+        "allergens": "Sample data: add allergen information in Shopify.",
+        "net_weight": "Sample data: 220 g",
+        "shelf_life": "Sample data: add shelf life in Shopify.",
+        "origin": "Amritsar",
+        "shipping_information": "",
+        "maker_name": "Sample maker field"
+      }
+    },
+    {
+      "id": 106,
+      "handle": "sample-hyderabad-pack",
+      "title": "Sample product: Hyderabad pantry pack",
+      "vendor": "Sample maker field",
+      "description": "<p>Sample product used only to preview the product page. Replace this with a live Shopify product.</p>",
+      "price": 49000,
+      "available": true,
+      "inventory_quantity": 4,
+      "collections": ["all", "hyderabad"],
+      "image": "/preview-assets/sample-pack.svg",
+      "metafields": {
+        "ingredients": "Sample data: add the maker’s ingredient list in Shopify.",
+        "allergens": "Sample data: add allergen information in Shopify.",
+        "net_weight": "Sample data: 275 g",
+        "shelf_life": "Sample data: add shelf life in Shopify.",
+        "origin": "Hyderabad",
+        "shipping_information": "",
+        "maker_name": "Sample maker field"
+      }
+    },
+    {
+      "id": 201,
+      "handle": "sample-city-tasting-box",
+      "title": "Sample tasting box: one city",
+      "vendor": "Bite Yatra preview",
+      "description": "<p>Sample tasting box used only to preview this section. List real box contents on the live Shopify product.</p>",
+      "price": 149000,
+      "available": true,
+      "inventory_quantity": 5,
+      "collections": ["all", "tasting-boxes"],
+      "image": "/preview-assets/sample-box.svg",
+      "metafields": {
+        "ingredients": "Sample data: list the box contents and ingredients in Shopify.",
+        "allergens": "Sample data: add allergen information in Shopify.",
+        "net_weight": "Sample data: add combined net weight in Shopify.",
+        "shelf_life": "Sample data: add the shortest shelf life in the box.",
+        "origin": "Sample city field",
+        "shipping_information": "Sample data: shipping is calculated at Shopify checkout.",
+        "maker_name": ""
+      }
+    },
+    {
+      "id": 202,
+      "handle": "sample-regional-tasting-box",
+      "title": "Sample tasting box: regional selection",
+      "vendor": "Bite Yatra preview",
+      "description": "<p>Sample tasting box used only to preview this section. List real box contents on the live Shopify product.</p>",
+      "price": 189000,
+      "available": true,
+      "inventory_quantity": 2,
+      "collections": ["all", "tasting-boxes"],
+      "image": "/preview-assets/sample-box.svg",
+      "metafields": {
+        "ingredients": "Sample data: list the box contents and ingredients in Shopify.",
+        "allergens": "Sample data: add allergen information in Shopify.",
+        "net_weight": "Sample data: add combined net weight in Shopify.",
+        "shelf_life": "Sample data: add the shortest shelf life in the box.",
+        "origin": "Sample region field",
+        "shipping_information": "Sample data: shipping is calculated at Shopify checkout.",
+        "maker_name": ""
+      }
+    }
+  ],
+  "pages": {
+    "about": {
+      "title": "About Bite Yatra",
+      "content": "<p>Bite Yatra sources authentic regional food products from specialist Indian food makers and sells curated products and tasting boxes.</p><p>Founder biography, maker histories, and product claims are added by the merchant. This preview page does not invent those details.</p>"
+    },
+    "shipping": {
+      "title": "Shipping",
+      "content": "<p>Shipping rates and delivery estimates are calculated at Shopify checkout. Add the store’s shipping policy here.</p>"
+    },
+    "contact": {
+      "title": "Contact",
+      "content": "<p>Send a message with the form below. On a live store, Shopify receives the contact form.</p>"
+    }
+  }
+}

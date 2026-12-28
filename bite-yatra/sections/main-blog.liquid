@@ -1,0 +1,30 @@
+<section class="page-content">
+  <div class="page-width">
+    <h1>{{ blog.title | escape }}</h1>
+    {% paginate blog.articles by 6 %}
+      <div class="maker-grid">
+        {% for article in blog.articles %}
+          <article class="maker-card">
+            {% if article.image %}
+              <a href="{{ article.url }}">
+                {{ article.image | image_url: width: 800 | image_tag: loading: 'lazy', alt: article.title }}
+              </a>
+            {% endif %}
+            <div class="maker-card__body">
+              <h2><a href="{{ article.url }}">{{ article.title | escape }}</a></h2>
+              <p class="lede">{{ article.excerpt_or_content | strip_html | truncate: 140 }}</p>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+      {% render 'pagination', paginate: paginate %}
+    {% endpaginate %}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Blog",
+  "settings": []
+}
+{% endschema %}

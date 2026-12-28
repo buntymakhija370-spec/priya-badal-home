@@ -1,0 +1,113 @@
+{
+  "sections": {
+    "hero": {
+      "type": "hero",
+      "settings": {
+        "eyebrow": "Bite Yatra",
+        "heading": "A yatra through India’s regional kitchens.",
+        "text": "Shop curated products and tasting boxes sourced from specialist Indian food makers.",
+        "primary_label": "Shop products",
+        "secondary_label": "Browse by city"
+      }
+    },
+    "cities": {
+      "type": "city-collections",
+      "blocks": {
+        "lucknow": { "type": "city", "settings": { "city": "Lucknow", "collection": "lucknow" } },
+        "kolkata": { "type": "city", "settings": { "city": "Kolkata", "collection": "kolkata" } },
+        "jaipur": { "type": "city", "settings": { "city": "Jaipur", "collection": "jaipur" } },
+        "kochi": { "type": "city", "settings": { "city": "Kochi", "collection": "kochi" } },
+        "amritsar": { "type": "city", "settings": { "city": "Amritsar", "collection": "amritsar" } },
+        "hyderabad": { "type": "city", "settings": { "city": "Hyderabad", "collection": "hyderabad" } }
+      },
+      "block_order": ["lucknow", "kolkata", "jaipur", "kochi", "amritsar", "hyderabad"],
+      "settings": {
+        "eyebrow": "Shop by city",
+        "heading": "Choose a city, then taste what its makers send.",
+        "text": "Each city links to a Shopify collection. Add products to those collections in the admin."
+      }
+    },
+    "products": {
+      "type": "featured-products",
+      "settings": {
+        "eyebrow": "The pantry",
+        "heading": "Curated products",
+        "collection": "all",
+        "products_to_show": 4
+      }
+    },
+    "boxes": {
+      "type": "tasting-boxes",
+      "settings": {
+        "eyebrow": "Tasting boxes",
+        "heading": "Curated boxes for the table.",
+        "text": "Each box is a Shopify product. List only the contents and details supplied for that box.",
+        "collection": "tasting-boxes",
+        "products_to_show": 2
+      }
+    },
+    "founder": {
+      "type": "founder-story",
+      "settings": {
+        "eyebrow": "Founder story",
+        "heading": "Why Bite Yatra exists"
+      }
+    },
+    "makers": {
+      "type": "maker-profiles",
+      "settings": {
+        "eyebrow": "Makers",
+        "heading": "Specialist food makers",
+        "text": "Add only profiles the makers have approved."
+      }
+    },
+    "reviews": {
+      "type": "customer-reviews",
+      "settings": {
+        "eyebrow": "Reviews",
+        "heading": "What customers wrote"
+      }
+    },
+    "quality": {
+      "type": "quality-info",
+      "blocks": {
+        "info1": {
+          "type": "item",
+          "settings": {
+            "title": "Ingredients and allergens",
+            "text": "Shown from the product metafields when the maker has supplied them."
+          }
+        },
+        "info2": {
+          "type": "item",
+          "settings": {
+            "title": "Net weight and shelf life",
+            "text": "Taken from the product record so the pack details stay with the item."
+          }
+        },
+        "info3": {
+          "type": "item",
+          "settings": {
+            "title": "Origin, price, and shipping",
+            "text": "Origin is listed when provided. Price and inventory come from Shopify. Shipping is calculated at checkout."
+          }
+        }
+      },
+      "block_order": ["info1", "info2", "info3"],
+      "settings": {
+        "eyebrow": "Product information",
+        "heading": "What each product page shows",
+        "text": "Details appear only when they are stored on the Shopify product. This theme does not add certifications or quality claims."
+      }
+    },
+    "newsletter": {
+      "type": "newsletter",
+      "settings": {
+        "eyebrow": "Newsletter",
+        "heading": "Notes from the yatra",
+        "text": "Subscribe with your email. Shopify stores the customer record and newsletter tag."
+      }
+    }
+  },
+  "order": ["hero", "cities", "products", "boxes", "founder", "makers", "reviews", "quality", "newsletter"]
+}

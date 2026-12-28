@@ -1,0 +1,105 @@
+{
+  "general": {
+    "skip_to_content": "Skip to content",
+    "menu": "Menu",
+    "close": "Close",
+    "search": "Search",
+    "cart": "Cart",
+    "account": "Account",
+    "loading": "Loading"
+  },
+  "products": {
+    "add_to_cart": "Add to cart",
+    "sold_out": "Sold out",
+    "unavailable": "Unavailable",
+    "quantity": "Quantity",
+    "decrease": "Decrease quantity",
+    "increase": "Increase quantity",
+    "view_product": "View product",
+    "from_price": "From {{ price }}",
+    "regular_price": "Regular price",
+    "sale_price": "Sale price",
+    "vendor": "Maker",
+    "related": "Related products",
+    "details": "Product details",
+    "ingredients": "Ingredients",
+    "allergens": "Allergen information",
+    "net_weight": "Net weight",
+    "shelf_life": "Shelf life",
+    "origin": "Origin",
+    "shipping": "Shipping information",
+    "low_stock": "{{ count }} left in stock",
+    "in_stock": "In stock",
+    "choose_options": "Choose options"
+  },
+  "collections": {
+    "all": "All products",
+    "empty": "No products are listed in this collection yet.",
+    "product_count": {
+      "one": "{{ count }} product",
+      "other": "{{ count }} products"
+    }
+  },
+  "cart": {
+    "title": "Your cart",
+    "empty": "Your cart is empty.",
+    "continue": "Continue shopping",
+    "subtotal": "Subtotal",
+    "checkout": "Checkout",
+    "note": "Order note",
+    "remove": "Remove",
+    "update": "Update cart",
+    "taxes": "Taxes and shipping are calculated at checkout.",
+    "item_count": {
+      "one": "{{ count }} item",
+      "other": "{{ count }} items"
+    }
+  },
+  "search": {
+    "title": "Search",
+    "placeholder": "Search products",
+    "submit": "Search",
+    "no_results": "No products matched that search.",
+    "results": {
+      "one": "{{ count }} result for “{{ terms }}”",
+      "other": "{{ count }} results for “{{ terms }}”"
+    }
+  },
+  "newsletter": {
+    "email": "Email address",
+    "submit": "Subscribe",
+    "success": "Thank you for subscribing.",
+    "error": "Enter a valid email address."
+  },
+  "reviews": {
+    "empty": "Customer reviews appear here after they are added in the theme editor or through a reviews app. This theme does not include sample reviews."
+  },
+  "makers": {
+    "empty": "Food-maker profiles appear here after they are added in the theme editor. This theme does not include sample maker histories."
+  },
+  "founder": {
+    "empty": "Add the founder story in the theme editor. This theme does not include a pre-written biography."
+  },
+  "customer": {
+    "login": "Log in",
+    "register": "Create account",
+    "logout": "Log out",
+    "email": "Email",
+    "password": "Password",
+    "orders": "Orders",
+    "addresses": "Addresses"
+  },
+  "gift_card": {
+    "title": "Gift card",
+    "code": "Gift card code"
+  },
+  "404": {
+    "title": "Page not found",
+    "text": "The page you requested is not available.",
+    "link": "Back to the shop"
+  },
+  "password": {
+    "title": "Opening soon",
+    "enter": "Enter store password"
+  }
+}

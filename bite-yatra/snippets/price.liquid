@@ -1,0 +1,23 @@
+{%- liquid
+  assign target = product
+  if variant
+    assign target = variant
+  endif
+  assign compare = target.compare_at_price
+  assign price = target.price
+  assign money_price = price | money
+-%}
+<div class="price{% if compare > price %} price--sale{% endif %}">
+  {% if compare > price %}
+    <span class="visually-hidden">{{ 'products.regular_price' | t }}</span>
+    <s class="price__compare">{{ compare | money }}</s>
+    <span class="visually-hidden">{{ 'products.sale_price' | t }}</span>
+  {% endif %}
+  <span class="price__current">
+    {% if product.price_varies and variant == blank %}
+      {{ 'products.from_price' | t: price: money_price }}
+    {% else %}
+      {{ money_price }}
+    {% endif %}
+  </span>
+</div>

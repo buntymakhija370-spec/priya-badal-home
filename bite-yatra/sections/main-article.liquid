@@ -1,0 +1,17 @@
+<article class="page-content">
+  <div class="page-width">
+    <p class="eyebrow">{{ blog.title | escape }}</p>
+    <h1>{{ article.title | escape }}</h1>
+    {% if article.image %}
+      {{ article.image | image_url: width: 1400 | image_tag: loading: 'eager', alt: article.title }}
+    {% endif %}
+    <div>{{ article.content }}</div>
+  </div>
+</article>
+
+{% schema %}
+{
+  "name": "Article",
+  "settings": []
+}
+{% endschema %}

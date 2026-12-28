@@ -1,0 +1,42 @@
+{%- assign motif = name | default: 'route' -%}
+<svg class="illustration illustration--{{ motif }}" viewBox="0 0 320 220" role="img" aria-hidden="true" focusable="false">
+  <rect width="320" height="220" rx="18" fill="var(--color-surface)"/>
+  {% case motif %}
+    {% when 'route' %}
+      <path d="M28 168c36-18 48-62 86-70 42-8 58 34 96 28 30-4 46-34 82-28" fill="none" stroke="var(--color-accent)" stroke-width="3" stroke-dasharray="7 8"/>
+      <circle cx="28" cy="168" r="7" fill="var(--color-primary)"/>
+      <circle cx="292" cy="98" r="7" fill="var(--color-secondary)"/>
+      <path d="M70 78h46l10 22H78z" fill="var(--color-secondary)"/>
+      <rect x="78" y="100" width="58" height="28" rx="4" fill="var(--color-primary)"/>
+      <circle cx="90" cy="132" r="7" fill="var(--color-text)"/>
+      <circle cx="124" cy="132" r="7" fill="var(--color-text)"/>
+      <path d="M188 62c18 0 28 16 28 16s10-16 28-16 24 18 24 18-18 28-24 34c-6-6-24-28-24-34s6-18 24-18Z" fill="none"/>
+      <path d="M196 54h52v18c0 22-12 40-26 48-14-8-26-26-26-48V54Z" fill="var(--color-secondary)"/>
+      <path d="M210 70h24" stroke="var(--color-accent)" stroke-width="3"/>
+      <circle cx="248" cy="48" r="10" fill="var(--color-accent)"/>
+    {% when 'jar' %}
+      <rect x="118" y="58" width="84" height="18" rx="4" fill="var(--color-secondary)"/>
+      <path d="M126 76h68l10 96c1 10-7 18-17 18h-54c-10 0-18-8-17-18l10-96Z" fill="var(--color-primary)"/>
+      <rect x="140" y="108" width="40" height="36" rx="4" fill="var(--color-surface)"/>
+      <circle cx="250" cy="58" r="16" fill="var(--color-accent)"/>
+      <path d="M48 150c18-28 42-28 58 0" fill="none" stroke="var(--color-secondary)" stroke-width="3"/>
+    {% when 'box' %}
+      <path d="M70 92 160 58l90 34-90 36-90-36Z" fill="var(--color-accent)"/>
+      <path d="M70 92v62l90 36V128L70 92Z" fill="var(--color-primary)"/>
+      <path d="M250 92v62l-90 36V128l90-36Z" fill="var(--color-secondary)"/>
+      <path d="M160 58v70" stroke="var(--color-surface)" stroke-width="3"/>
+    {% when 'city' %}
+      <path d="M46 168V96l28-22 28 22v72" fill="var(--color-secondary)"/>
+      <path d="M118 168V78l36-30 36 30v90" fill="var(--color-primary)"/>
+      <path d="M206 168v-58l28-18 28 18v58" fill="var(--color-accent)"/>
+      <rect x="40" y="168" width="240" height="10" fill="var(--color-text)"/>
+      <circle cx="252" cy="58" r="14" fill="none" stroke="var(--color-primary)" stroke-width="3"/>
+    {% when 'leaf' %}
+      <path d="M160 36c46 28 70 70 62 118-48 8-92-16-118-62 30-10 46-28 56-56Z" fill="var(--color-secondary)"/>
+      <path d="M104 92c28 18 52 48 62 86" fill="none" stroke="var(--color-accent)" stroke-width="3"/>
+      <circle cx="86" cy="58" r="12" fill="var(--color-primary)"/>
+    {% else %}
+      <circle cx="160" cy="110" r="46" fill="none" stroke="var(--color-primary)" stroke-width="4"/>
+      <path d="M160 64v92M114 110h92" stroke="var(--color-accent)" stroke-width="3"/>
+  {% endcase %}
+</svg>

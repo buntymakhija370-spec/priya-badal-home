@@ -1,0 +1,177 @@
+{%- liquid
+  assign current_variant = product.selected_or_first_available_variant
+  assign ns = settings.metafield_namespace | default: 'custom'
+  assign ingredients = product.metafields[ns][settings.metafield_ingredients].value
+  assign allergens = product.metafields[ns][settings.metafield_allergens].value
+  assign net_weight = product.metafields[ns][settings.metafield_net_weight].value
+  assign shelf_life = product.metafields[ns][settings.metafield_shelf_life].value
+  assign origin = product.metafields[ns][settings.metafield_origin].value
+  assign shipping_info = product.metafields[ns][settings.metafield_shipping].value
+  assign maker_name = product.metafields[ns][settings.metafield_maker].value
+  if shipping_info == blank
+    assign shipping_info = settings.shipping_note
+  endif
+-%}
+<section class="product-page">
+  <div class="page-width">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href="{{ routes.root_url }}">Home</a>
+      <span aria-hidden="true">/</span>
+      {% if collection %}
+        <a href="{{ collection.url }}">{{ collection.title | escape }}</a>
+        <span aria-hidden="true">/</span>
+      {% endif %}
+      <span>{{ product.title | escape }}</span>
+    </nav>
+
+    <div class="product-layout">
+      {% render 'product-media', product: product %}
+
+      <div>
+        {% if origin != blank %}
+          <p class="eyebrow">{{ origin | escape }}</p>
+        {% elsif maker_name != blank %}
+          <p class="eyebrow">{{ maker_name | escape }}</p>
+        {% elsif product.vendor != blank %}
+          <p class="eyebrow">{{ product.vendor | escape }}</p>
+        {% endif %}
+        <h1>{{ product.title | escape }}</h1>
+        <div data-product-price>
+          {% render 'price', product: product, variant: current_variant %}
+        </div>
+
+        {% if product.description != blank %}
+          <div class="lede">{{ product.description }}</div>
+        {% endif %}
+
+        {% form 'product', product, class: 'product-form', data-product-form: '', data-main-product-form: '' %}
+          {% unless product.has_only_default_variant %}
+            <div class="variant-picker">
+              {% for option in product.options_with_values %}
+                <div class="field">
+                  <label for="Option-{{ section.id }}-{{ forloop.index0 }}">{{ option.name | escape }}</label>
+                  <select
+                    id="Option-{{ section.id }}-{{ forloop.index0 }}"
+                    data-variant-select
+                    name="options[{{ option.name | escape }}]"
+                  >
+                    {% for value in option.values %}
+                      <option value="{{ value | escape }}" {% if option.selected_value == value %}selected{% endif %}>
+                        {{ value | escape }}
+                      </option>
+                    {% endfor %}
+                  </select>
+                </div>
+              {% endfor %}
+            </div>
+          {% endunless %}
+
+          <script type="application/json" data-variant-json>
+            {{ product.variants | json }}
+          </script>
+          <input type="hidden" name="id" value="{{ current_variant.id }}">
+
+          <div class="field">
+            <label id="QuantityLabel-{{ section.id }}" for="Quantity-{{ section.id }}">{{ 'products.quantity' | t }}</label>
+            <div class="qty" data-qty>
+              <button type="button" data-qty-change="-1" aria-label="{{ 'products.decrease' | t }}">−</button>
+              <input
+                id="Quantity-{{ section.id }}"
+                type="number"
+                name="quantity"
+                min="1"
+                value="1"
+                inputmode="numeric"
+                aria-labelledby="QuantityLabel-{{ section.id }}"
+              >
+              <button type="button" data-qty-change="1" aria-label="{{ 'products.increase' | t }}">+</button>
+            </div>
+          </div>
+
+          {% if settings.show_inventory and current_variant.inventory_management == 'shopify' and current_variant.inventory_quantity > 0 %}
+            <p class="product-card__meta">
+              {% if current_variant.inventory_quantity <= settings.low_stock_threshold %}
+                {{ 'products.low_stock' | t: count: current_variant.inventory_quantity }}
+              {% else %}
+                {{ 'products.in_stock' | t }}
+              {% endif %}
+            </p>
+          {% endif %}
+
+          <button
+            class="button"
+            type="submit"
+            name="add"
+            data-add-button
+            data-available="{{ 'products.add_to_cart' | t | escape }}"
+            data-sold-out="{{ 'products.sold_out' | t | escape }}"
+            data-unavailable="{{ 'products.unavailable' | t | escape }}"
+            {% unless current_variant.available %}disabled{% endunless %}
+          >
+            {% if current_variant.available %}
+              {{ 'products.add_to_cart' | t }}
+            {% else %}
+              {{ 'products.sold_out' | t }}
+            {% endif %}
+          </button>
+          {{ form | payment_button }}
+        {% endform %}
+
+        <dl class="detail-list">
+          {% if ingredients != blank %}
+            <div>
+              <dt>{{ 'products.ingredients' | t }}</dt>
+              <dd>{{ ingredients | newline_to_br }}</dd>
+            </div>
+          {% endif %}
+          {% if allergens != blank %}
+            <div>
+              <dt>{{ 'products.allergens' | t }}</dt>
+              <dd>{{ allergens | newline_to_br }}</dd>
+            </div>
+          {% endif %}
+          {% if net_weight != blank %}
+            <div>
+              <dt>{{ 'products.net_weight' | t }}</dt>
+              <dd>{{ net_weight | escape }}</dd>
+            </div>
+          {% endif %}
+          {% if shelf_life != blank %}
+            <div>
+              <dt>{{ 'products.shelf_life' | t }}</dt>
+              <dd>{{ shelf_life | escape }}</dd>
+            </div>
+          {% endif %}
+          {% if origin != blank %}
+            <div>
+              <dt>{{ 'products.origin' | t }}</dt>
+              <dd>{{ origin | escape }}</dd>
+            </div>
+          {% endif %}
+          <div>
+            <dt>{{ 'products.shipping' | t }}</dt>
+            <dd>{{ shipping_info | escape | newline_to_br }}</dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <div class="sticky-atc">
+    <div>
+      <strong>{{ product.title | escape }}</strong>
+      <div data-sticky-price>{{ current_variant.price | money }}</div>
+    </div>
+    <button class="button" type="button" data-sticky-submit {% unless current_variant.available %}disabled{% endunless %}>
+      {% if current_variant.available %}{{ 'products.add_to_cart' | t }}{% else %}{{ 'products.sold_out' | t }}{% endif %}
+    </button>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Product information",
+  "settings": [],
+  "blocks": [{ "type": "@app" }]
+}
+{% endschema %}

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" role="img" aria-label="Sample tin illustration">
+  <rect width="640" height="640" fill="#F6F0E6"/>
+  <ellipse cx="320" cy="190" rx="150" ry="42" fill="#1C3A30"/>
+  <rect x="170" y="190" width="300" height="250" fill="#B8432F"/>
+  <ellipse cx="320" cy="440" rx="150" ry="42" fill="#8E3324"/>
+  <rect x="230" y="270" width="180" height="70" rx="8" fill="#FFF9F2"/>
+  <circle cx="470" cy="150" r="24" fill="#C4922A"/>
+  <text x="320" y="560" text-anchor="middle" font-family="Georgia, serif" font-size="28" fill="#1C3A30">Sample illustration</text>
+</svg>

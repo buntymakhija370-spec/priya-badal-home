@@ -1,0 +1,52 @@
+<footer class="site-footer">
+  <div class="page-width site-footer__grid">
+    <div>
+      <p class="heading">{{ settings.brand_name | default: shop.name | escape }}</p>
+      {% if settings.brand_tagline != blank %}
+        <p class="lede">{{ settings.brand_tagline | escape }}</p>
+      {% endif %}
+    </div>
+    <div>
+      <p class="eyebrow">Explore</p>
+      <ul class="site-footer__list">
+        {% if section.settings.menu != blank %}
+          {% for link in section.settings.menu.links %}
+            <li><a href="{{ link.url }}">{{ link.title | escape }}</a></li>
+          {% endfor %}
+        {% else %}
+          <li><a href="{{ routes.all_products_collection_url }}">Shop</a></li>
+          <li><a href="/pages/shipping">Shipping</a></li>
+          <li><a href="/pages/contact">Contact</a></li>
+        {% endif %}
+      </ul>
+    </div>
+    <div>
+      <p class="eyebrow">Orders</p>
+      <ul class="site-footer__list">
+        <li><a href="{{ routes.account_url }}">{{ 'customer.login' | t }}</a></li>
+        <li><a href="{{ routes.cart_url }}">{{ 'general.cart' | t }}</a></li>
+        {% if settings.social_instagram != blank %}
+          <li><a href="{{ settings.social_instagram }}">Instagram</a></li>
+        {% endif %}
+        {% if settings.social_facebook != blank %}
+          <li><a href="{{ settings.social_facebook }}">Facebook</a></li>
+        {% endif %}
+      </ul>
+      <p class="lede">Checkout, payments, inventory, and order updates are handled by Shopify.</p>
+    </div>
+  </div>
+</footer>
+
+{% schema %}
+{
+  "name": "Footer",
+  "settings": [
+    {
+      "type": "link_list",
+      "id": "menu",
+      "label": "Footer menu",
+      "default": "footer"
+    }
+  ]
+}
+{% endschema %}

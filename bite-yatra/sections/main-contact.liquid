@@ -1,0 +1,36 @@
+<section class="page-content">
+  <div class="page-width">
+    <h1>{{ page.title | default: 'Contact' | escape }}</h1>
+    {% if page.content != blank %}
+      <div class="lede">{{ page.content }}</div>
+    {% endif %}
+    {% form 'contact' %}
+      {% if form.posted_successfully? %}
+        <p class="form-status" role="status">Thank you. Your message was sent.</p>
+      {% endif %}
+      {% if form.errors %}
+        <p class="form-status form-status--error" role="alert">{{ form.errors | default_errors }}</p>
+      {% endif %}
+      <div class="field">
+        <label for="ContactName">Name</label>
+        <input id="ContactName" type="text" name="contact[name]" autocomplete="name" required>
+      </div>
+      <div class="field">
+        <label for="ContactEmail">Email</label>
+        <input id="ContactEmail" type="email" name="contact[email]" autocomplete="email" required>
+      </div>
+      <div class="field">
+        <label for="ContactMessage">Message</label>
+        <textarea id="ContactMessage" name="contact[body]" rows="5" required></textarea>
+      </div>
+      <button class="button" type="submit">Send</button>
+    {% endform %}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Contact form",
+  "settings": []
+}
+{% endschema %}

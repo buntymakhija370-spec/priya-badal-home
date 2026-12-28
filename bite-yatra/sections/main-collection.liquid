@@ -1,0 +1,51 @@
+<section class="collection-page">
+  <div class="page-width">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href="{{ routes.root_url }}">Home</a>
+      <span aria-hidden="true">/</span>
+      <span>{{ collection.title | escape }}</span>
+    </nav>
+    <header class="section-head">
+      <div>
+        <p class="eyebrow">{{ 'collections.all' | t }}</p>
+        <h1>{{ collection.title | escape }}</h1>
+        {% if collection.description != blank %}
+          <div class="lede">{{ collection.description }}</div>
+        {% endif %}
+        <p class="product-card__meta">
+          {{ 'collections.product_count' | t: count: collection.products_count }}
+        </p>
+      </div>
+    </header>
+
+    {% paginate collection.products by section.settings.products_per_page %}
+      {% if collection.products.size > 0 %}
+        <div class="product-grid">
+          {% for product in collection.products %}
+            {% render 'product-card', product: product %}
+          {% endfor %}
+        </div>
+        {% render 'pagination', paginate: paginate %}
+      {% else %}
+        <p class="empty-state">{{ 'collections.empty' | t }}</p>
+      {% endif %}
+    {% endpaginate %}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Collection products",
+  "settings": [
+    {
+      "type": "range",
+      "id": "products_per_page",
+      "min": 4,
+      "max": 24,
+      "step": 4,
+      "label": "Products per page",
+      "default": 12
+    }
+  ]
+}
+{% endschema %}

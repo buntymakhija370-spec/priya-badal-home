@@ -1,0 +1,38 @@
+{% if settings.meta_pixel_id != blank %}
+  <script>
+    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+    n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+    n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+    t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window, document,'script',
+    'https://connect.facebook.net/en_US/fbevents.js');
+    fbq('init', {{ settings.meta_pixel_id | json }});
+    fbq('track', 'PageView');
+    {% if template.name == 'product' and product %}
+      fbq('track', 'ViewContent', {
+        content_ids: [{{ product.selected_or_first_available_variant.id | json }}],
+        content_name: {{ product.title | json }},
+        content_type: 'product',
+        value: {{ product.selected_or_first_available_variant.price | divided_by: 100.0 }},
+        currency: {{ cart.currency.iso_code | default: shop.currency | json }}
+      });
+    {% endif %}
+  </script>
+  <noscript>
+    <img height="1" width="1" style="display:none" alt=""
+      src="https://www.facebook.com/tr?id={{ settings.meta_pixel_id | url_encode }}&ev=PageView&noscript=1">
+  </noscript>
+{% endif %}
+<script>
+  window.BiteYatra = window.BiteYatra || {};
+  window.BiteYatra.pixelId = {{ settings.meta_pixel_id | json }};
+  window.BiteYatra.currency = {{ cart.currency.iso_code | default: shop.currency | json }};
+  window.BiteYatra.routes = {
+    cart: {{ routes.cart_url | json }},
+    cartAdd: {{ routes.cart_add_url | json }},
+    cartChange: {{ routes.cart_change_url | json }},
+    cartUpdate: {{ routes.cart_update_url | json }},
+    checkout: '/checkout',
+    search: {{ routes.search_url | json }},
+    recommendations: {{ routes.product_recommendations_url | json }}
+  };
+</script>

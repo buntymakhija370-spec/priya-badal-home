@@ -1,0 +1,79 @@
+<section class="section section--tight">
+  <div class="page-width">
+    <div class="section-head">
+      <div>
+        {% if section.settings.eyebrow != blank %}
+          <p class="eyebrow">{{ section.settings.eyebrow | escape }}</p>
+        {% endif %}
+        <h2>{{ section.settings.heading | escape }}</h2>
+        {% if section.settings.text != blank %}
+          <p class="lede">{{ section.settings.text | escape }}</p>
+        {% endif %}
+      </div>
+    </div>
+    <div class="quality-grid">
+      {% for block in section.blocks %}
+        <article class="quality-card" {{ block.shopify_attributes }}>
+          <h3>{{ block.settings.title | escape }}</h3>
+          {% if block.settings.text != blank %}
+            <p class="lede">{{ block.settings.text | escape }}</p>
+          {% endif %}
+        </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Quality information",
+  "settings": [
+    { "type": "text", "id": "eyebrow", "label": "Eyebrow", "default": "Product information" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "What each product page shows" },
+    {
+      "type": "textarea",
+      "id": "text",
+      "label": "Text",
+      "default": "Details appear only when they are stored on the Shopify product. This theme does not add certifications or quality claims."
+    }
+  ],
+  "blocks": [
+    {
+      "type": "item",
+      "name": "Information item",
+      "settings": [
+        { "type": "text", "id": "title", "label": "Title", "default": "Ingredients" },
+        { "type": "textarea", "id": "text", "label": "Text" }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Quality information",
+      "blocks": [
+        {
+          "type": "item",
+          "settings": {
+            "title": "Ingredients and allergens",
+            "text": "Shown from the product metafields when the maker has supplied them."
+          }
+        },
+        {
+          "type": "item",
+          "settings": {
+            "title": "Net weight and shelf life",
+            "text": "Taken from the product record so the pack details stay with the item."
+          }
+        },
+        {
+          "type": "item",
+          "settings": {
+            "title": "Origin, price, and shipping",
+            "text": "Origin is listed when provided. Price and inventory come from Shopify. Shipping is calculated at checkout."
+          }
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

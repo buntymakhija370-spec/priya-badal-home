@@ -1,0 +1,32 @@
+{
+  "current": {
+    "brand_name": "Bite Yatra",
+    "brand_tagline": "Regional Indian food, sourced from specialist makers.",
+    "logo_width": 140,
+    "color_background": "#F6F0E6",
+    "color_surface": "#FFF9F2",
+    "color_text": "#1C2420",
+    "color_muted": "#5C564E",
+    "color_primary": "#B8432F",
+    "color_primary_text": "#FFF9F2",
+    "color_secondary": "#1C3A30",
+    "color_accent": "#C4922A",
+    "color_border": "#E2D6C6",
+    "cart_type": "drawer",
+    "show_inventory": true,
+    "low_stock_threshold": 5,
+    "shipping_note": "Shipping rates and delivery estimates are calculated at Shopify checkout.",
+    "metafield_namespace": "custom",
+    "metafield_ingredients": "ingredients",
+    "metafield_allergens": "allergens",
+    "metafield_net_weight": "net_weight",
+    "metafield_shelf_life": "shelf_life",
+    "metafield_origin": "origin",
+    "metafield_shipping": "shipping_information",
+    "metafield_maker": "maker_name",
+    "meta_pixel_id": "",
+    "social_instagram": "",
+    "social_facebook": "",
+    "seo_home_description": "Bite Yatra sells curated regional Indian food products and tasting boxes from specialist makers."
+  }
+}

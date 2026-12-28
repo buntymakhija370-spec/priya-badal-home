@@ -52,7 +52,7 @@ function metafieldMap(values) {
   return { custom: mapped };
 }
 
-function productDrop(raw) {
+function productDrop(raw, withCollectionProducts = false) {
   const image = imageObject(raw.image, raw.title);
   image.preview_image = image;
   const variant = {
@@ -67,7 +67,7 @@ function productDrop(raw) {
     options: ["Default Title"],
     option1: "Default Title",
   };
-  const collections = raw.collections.map((handle) => collectionDrop(handle, false));
+  const collections = raw.collections.map((handle) => collectionDrop(handle, withCollectionProducts));
   return {
     id: raw.id,
     handle: raw.handle,
@@ -99,7 +99,7 @@ function collectionDrop(handle, withProducts = true) {
     description: "",
   };
   const products = withProducts
-    ? catalog.products.filter((product) => product.collections.includes(handle)).map(productDrop)
+    ? catalog.products.filter((product) => product.collections.includes(handle)).map((product) => productDrop(product))
     : [];
   return {
     handle: raw.handle,
@@ -239,13 +239,17 @@ engine.registerFilter("t", (key, ...args) => {
   }
   return translate(key, vars);
 });
-engine.registerFilter("image_url", (image, ...args) => {
+engine.registerFilter("image_url", (image) => {
   if (!image) return "";
   if (typeof image === "string") return image;
   return image.src || image.url || "";
 });
 engine.registerFilter("image_tag", (url, ...args) => {
-  const opts = args[0] && typeof args[0] === "object" ? args[0] : {};
+  const opts = {};
+  for (const arg of args) {
+    if (Array.isArray(arg) && arg.length === 2) opts[arg[0]] = arg[1];
+    else if (arg && typeof arg === "object") Object.assign(opts, arg);
+  }
   const src = typeof url === "string" ? url : url?.src || "";
   const alt = opts.alt ?? "";
   const loading = opts.loading || "lazy";
@@ -431,11 +435,12 @@ async function renderTemplate(templateName, baseContext) {
 function baseContext(req, extras = {}) {
   const cart = cartDrop(readCart(req));
   const url = new URL(req.url, "http://127.0.0.1");
+  const origin = `http://${req.headers.host || "127.0.0.1"}`;
   return {
     settings,
     shop: {
       name: settings.brand_name,
-      url: "http://127.0.0.1",
+      url: origin,
       currency: "INR",
       money_format: "₹{{amount}}",
     },
@@ -457,7 +462,7 @@ function baseContext(req, extras = {}) {
       product_recommendations_url: "/recommendations/products",
     },
     collections: allCollections(),
-    canonical_url: `http://127.0.0.1${url.pathname}`,
+    canonical_url: `${origin}${url.pathname}`,
     page_title: settings.brand_name,
     page_description: settings.seo_home_description,
     content_for_header: "",
@@ -662,7 +667,7 @@ const server = createServer(async (req, res) => {
       const related = catalog.products
         .filter((item) => item.id !== productId && raw && item.collections.some((handle) => raw.collections.includes(handle)))
         .slice(0, Number(url.searchParams.get("limit") || 4))
-        .map(productDrop);
+        .map((item) => productDrop(item));
       const context = baseContext(req, {
         templateName: "product",
         product,
@@ -702,7 +707,7 @@ const server = createServer(async (req, res) => {
       const handle = path.split("/")[2];
       const raw = catalog.products.find((product) => product.handle === handle);
       if (!raw) return renderPage(req, res, "404", { page_title: "Page not found", template: { name: "404" } }, 404);
-      const product = productDrop(raw);
+      const product = productDrop(raw, true);
       return renderPage(req, res, "product", {
         product,
         collection: product.collections[1] || product.collections[0],
@@ -717,7 +722,7 @@ const server = createServer(async (req, res) => {
     if (path === "/search") {
       const terms = url.searchParams.get("q") || "";
       const results = terms
-        ? catalog.products.filter((product) => product.title.toLowerCase().includes(terms.toLowerCase())).map(productDrop)
+        ? catalog.products.filter((product) => product.title.toLowerCase().includes(terms.toLowerCase())).map((product) => productDrop(product))
         : [];
       return renderPage(req, res, "search", {
         page_title: "Search",

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" role="img" aria-label="Sample pack illustration">
+  <rect width="640" height="640" fill="#F6F0E6"/>
+  <path d="M180 180h280l-24 300H204L180 180Z" fill="#1C3A30"/>
+  <path d="M180 180c40-50 240-50 280 0" fill="#C4922A"/>
+  <rect x="250" y="270" width="140" height="80" rx="8" fill="#FFF9F2"/>
+  <text x="320" y="560" text-anchor="middle" font-family="Georgia, serif" font-size="28" fill="#1C3A30">Sample illustration</text>
+</svg>

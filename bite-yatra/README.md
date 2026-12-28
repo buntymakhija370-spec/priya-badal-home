@@ -53,6 +53,8 @@ npm run preview
 
 Open `http://127.0.0.1:4177`.
 
+`npm run build:preview` writes a static copy of that preview to `../bite-yatra-preview`. The static copy keeps its sample cart in the browser and does not send form submissions. Rebuild it after changing the theme.
+
 ## Upload to Shopify
 
 Zip the theme folders (`assets`, `config`, `layout`, `locales`, `sections`, `snippets`, `templates`) and upload the zip in Shopify admin under Online Store → Themes. Leave `preview/` and `node_modules` out of the zip.

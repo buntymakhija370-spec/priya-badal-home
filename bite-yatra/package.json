@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "preview": "node preview/server.mjs",
-    "check": "node preview/check.mjs"
+    "build:preview": "node preview/build-static.mjs"
   },
   "dependencies": {
     "liquidjs": "^10.21.1"

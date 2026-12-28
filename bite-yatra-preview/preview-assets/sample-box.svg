@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" role="img" aria-label="Sample tasting box illustration">
+  <rect width="640" height="640" fill="#1C3A30"/>
+  <path d="M140 250 320 170l180 80-180 84-180-84Z" fill="#C4922A"/>
+  <path d="M140 250v170l180 84V334L140 250Z" fill="#B8432F"/>
+  <path d="M500 250v170l-180 84V334l180-84Z" fill="#163028"/>
+  <text x="320" y="560" text-anchor="middle" font-family="Georgia, serif" font-size="28" fill="#F6F0E6">Sample illustration</text>
+</svg>

@@ -19,6 +19,18 @@ type AdminSub = {
   createdAt: string
 }
 
+type DesignOrder = {
+  id: string
+  createdAt: string
+  name: string
+  email: string
+  phone: string
+  city: string
+  callTime: string
+  notes: string
+  brief: string
+}
+
 export function AiAdminPage() {
   const [pin, setPin] = useState('')
   const [authedPin, setAuthedPin] = useState<string | null>(null)
@@ -33,6 +45,7 @@ export function AiAdminPage() {
   const [createdCode, setCreatedCode] = useState<string | null>(null)
   const [falKey, setFalKey] = useState('')
   const [openaiKey, setOpenaiKey] = useState('')
+  const [orders, setOrders] = useState<DesignOrder[]>([])
   const [msg, setMsg] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -54,9 +67,11 @@ export function AiAdminPage() {
       falConfigured?: boolean
       openaiConfigured?: boolean
       provider?: string
+      designOrders?: DesignOrder[]
       error?: string
     }
     if (!res.ok) throw new Error(data.error || 'Admin login failed')
+    setOrders(data.designOrders || [])
     setSubscribers(data.subscribers || [])
     setFalConfigured(Boolean(data.falConfigured))
     setOpenaiConfigured(Boolean(data.openaiConfigured))
@@ -198,8 +213,7 @@ export function AiAdminPage() {
         <p className="eyebrow">Owner only</p>
         <h1>AI subscriber admin</h1>
         <p>
-          Issue monthly access codes after WhatsApp/UPI payment. Customers never see your Fal /
-          Gemini key. Default admin PIN is in server env <code>AI_ADMIN_PIN</code>.
+          Connect your AI key, review order requests, and issue access codes. Customers never see your key. Default admin PIN is in server env <code>AI_ADMIN_PIN</code>.
         </p>
       </header>
 
@@ -256,6 +270,29 @@ export function AiAdminPage() {
               </a>
               . Never paste the key in chat — only here.
             </p>
+          </section>
+
+          <section className="ai-admin__card">
+            <h2>Order requests ({orders.length})</h2>
+            <div className="ai-admin__list">
+              {orders.map((o) => (
+                <article key={o.id} className="ai-admin__sub">
+                  <p>
+                    <strong>{o.id}</strong> · {o.name} ·{' '}
+                    <a href={`tel:${o.phone}`}>{o.phone}</a> ·{' '}
+                    <a href={`https://wa.me/${o.phone.replace(/^\+/, '').replace(/^(\d{10})$/, '91$1')}`} target="_blank" rel="noreferrer">
+                      WhatsApp
+                    </a>
+                  </p>
+                  <p>
+                    {[o.email, o.city, o.callTime, new Date(o.createdAt).toLocaleString('en-IN')].filter(Boolean).join(' · ')}
+                  </p>
+                  {o.brief ? <p style={{ whiteSpace: 'pre-wrap' }}>{o.brief}</p> : null}
+                  {o.notes ? <p>Notes: {o.notes}</p> : null}
+                </article>
+              ))}
+              {orders.length === 0 ? <p>No order requests yet.</p> : null}
+            </div>
           </section>
 
           <section className="ai-admin__card">

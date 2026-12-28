@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { formatRange, saveOrderDraft, studioChat } from '../lib/interiorStudio'
 import { getAllProducts, getProductById } from '../lib/products'
 import {
   PREFERRED_WARDROBE_OPTIONS,
@@ -17,7 +18,6 @@ import {
   fetchDesignConsultStatus,
   generateFreeDesignLooks,
 } from '../lib/designConsultApi'
-import { formatPrice } from '../lib/currency'
 import { fileToDataUrl, VISUALISE_COLOURS } from '../lib/visualise'
 import { WHATSAPP_DISPLAY } from '../lib/whatsapp'
 import './DesignConsultPage.css'
@@ -33,6 +33,7 @@ function uid() {
 }
 
 export function DesignConsultPage() {
+  const navigate = useNavigate()
   const products = useMemo(() => getAllProducts(), [])
   const [lead, setLead] = useState<DesignLead | null>(() => loadDesignLead())
   const [name, setName] = useState('')
@@ -262,8 +263,8 @@ export function DesignConsultPage() {
     setBusy(null)
     if (result.error) {
       pushAi(
-        result.code === 'MISSING_GEMINI_KEY'
-          ? 'Free design AI needs a Gemini key on the server (/ai-admin). Meanwhile, tap Talk to designer with your rough estimate.'
+        result.code === 'MISSING_AI_KEY'
+          ? 'The design AI is not connected yet. Meanwhile, tap Talk to designer with your rough estimate.'
           : `Could not generate looks: ${result.error}`,
       )
       return
@@ -275,12 +276,54 @@ export function DesignConsultPage() {
     )
   }
 
-  function sendComposer(e: FormEvent) {
+  function confirmOrder() {
+    saveOrderDraft(
+      {
+        source: '/design-consult',
+        title: 'Preferred Wardrobe',
+        summary: insight?.summary || '',
+        lines:
+          product && estimate
+            ? [{ name: product.name, size: `${widthFt} × ${heightFt} × ${depthFt} ft`, range: formatRange(estimate.unitPrice, true), productId: product.id }]
+            : [],
+        total: estimate ? formatRange(estimate.unitPrice, true) : '',
+        details: insight?.materials.length ? [`Materials: ${insight.materials.join(', ')}`] : [],
+      },
+      lookA || spaceUrl,
+    )
+    navigate('/confirm-order')
+  }
+
+  async function sendComposer(e: FormEvent) {
     e.preventDefault()
     const t = composer.trim()
     if (!t) return
+    const history = messages.map((m) => ({ role: m.role === 'user' ? ('user' as const) : ('assistant' as const), text: m.text }))
     pushUser(t)
     setComposer('')
+    if (aiOn) {
+      setBusy('Thinking…')
+      try {
+        const res = await studioChat({
+          message: t,
+          history,
+          context: [
+            'Preferred Wardrobe design consultation.',
+            product ? `Selected wardrobe: ${product.name}. ${product.description}` : 'No wardrobe selected yet.',
+            `Size: ${widthFt} × ${heightFt} × ${depthFt} ft`,
+            estimate ? `Tentative price: ${formatRange(estimate.unitPrice, true)}` : '',
+            insight ? `Reference: ${insight.summary} Materials: ${insight.materials.join(', ')}` : '',
+            `Available wardrobes: ${preferredList.slice(0, 20).map((p) => p.name).join(', ')}`,
+          ].join('\n'),
+        })
+        pushAi(res.reply)
+        return
+      } catch {
+        /* fall back to the built-in replies */
+      } finally {
+        setBusy(null)
+      }
+    }
     const lower = t.toLowerCase()
     if (/designer|whatsapp|call|consult|talk/.test(lower)) {
       pushAi(
@@ -291,7 +334,7 @@ export function DesignConsultPage() {
     if (/estimate|price|cost|quote/.test(lower)) {
       pushAi(
         estimate && product
-          ? `Rough catalog guide for **${product.name}** at ${widthFt}×${heightFt}×${depthFt} ft is **${formatPrice(estimate.unitPrice)}** (with carcass scope). Final quote after site measure on WhatsApp.`
+          ? `Rough catalog guide for **${product.name}** at ${widthFt}×${heightFt}×${depthFt} ft is **${formatRange(estimate.unitPrice)}** (with carcass scope). Final quote after site measure on WhatsApp.`
           : 'Select a Preferred Wardrobe and size first — then I can show a rough estimate.',
       )
       return
@@ -369,7 +412,7 @@ export function DesignConsultPage() {
           <p className="dc-top__eyebrow">Preferred Wardrobe · Free design consult</p>
           <h1>Design chat board</h1>
           <p className="dc-top__sub">
-            {lead.name} · {aiOn ? 'ChatGPT / AI on' : 'AI waiting for key in /ai-admin'} · rough
+            {lead.name} · {aiOn ? 'AI designer on' : 'AI designer offline'} · rough
             estimate → designer
           </p>
         </div>
@@ -385,12 +428,10 @@ export function DesignConsultPage() {
               <div
                 key={m.id}
                 className={`dc-bubble dc-bubble--${m.role}`}
-                dangerouslySetInnerHTML={{
-                  __html: m.text
-                    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-                    .replace(/\n/g, '<br/>'),
-                }}
-              />
+                style={{ whiteSpace: 'pre-wrap' }}
+              >
+                {m.text.split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part))}
+              </div>
             ))}
             {busy ? <p className="dc-busy">{busy}</p> : null}
 
@@ -541,7 +582,7 @@ export function DesignConsultPage() {
           <div className="dc-estimate">
             <p>Rough catalog guide</p>
             <strong>
-              {estimate && product ? formatPrice(estimate.unitPrice) : '—'}
+              {estimate && product ? formatRange(estimate.unitPrice) : '—'}
             </strong>
             <small>Not factory MRP · designer confirms final quote</small>
           </div>
@@ -568,7 +609,12 @@ export function DesignConsultPage() {
           <a className="dc-btn dc-btn--primary dc-btn--block" href={designerHref} target="_blank" rel="noreferrer">
             Talk to our designer · {WHATSAPP_DISPLAY}
           </a>
+          <button type="button" className="dc-btn dc-btn--primary dc-btn--block" onClick={confirmOrder}>
+            Confirm order
+          </button>
           <p className="dc-side__links">
+            <Link to="/interior-ai">AI Interior Studio</Link>
+            {' · '}
             <Link to="/shop/wardrobe">Browse Preferred Wardrobe shop</Link>
             {' · '}
             <Link to="/chat">Main chat</Link>

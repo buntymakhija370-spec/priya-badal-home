@@ -149,8 +149,9 @@ export function buildDesignerWhatsApp(input: {
       ? `Rough estimate (catalog guide): ${formatPrice(input.estimateInr, 'INR')}`
       : null,
     input.insightSummary ? `AI note: ${input.insightSummary}` : null,
-    input.lookA ? `Look A: ${input.lookA}` : null,
-    input.lookB ? `Look B: ${input.lookB}` : null,
+    input.lookA?.startsWith('http') ? `Look A: ${input.lookA}` : null,
+    input.lookB?.startsWith('http') ? `Look B: ${input.lookB}` : null,
+    input.lookA?.startsWith('data:') ? 'I created two AI looks on the website.' : null,
     '',
     'I want to consult a designer and make this dream look real. Please call / WhatsApp me.',
   ].filter(Boolean) as string[]

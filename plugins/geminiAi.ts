@@ -232,7 +232,7 @@ async function generateContent(opts: {
   } else {
     body.generationConfig = {
       temperature: 0.35,
-      maxOutputTokens: 1100,
+      maxOutputTokens: 2400,
     }
   }
 

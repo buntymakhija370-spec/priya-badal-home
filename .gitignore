@@ -34,3 +34,4 @@ data/openai-key.json
 *.sw?
 data/fal-key.json
 data/cloudflare-api-token.txt
+data/design-orders.json

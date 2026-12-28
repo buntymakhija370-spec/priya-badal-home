@@ -158,6 +158,27 @@ export function HomePage() {
         </div>
       </section>
 
+      <section className="home-furnicher" aria-label="AI Interior Studio">
+        <div className="home-furnicher__frame">
+          <p className="home-furnicher__eyebrow">Free · AI Interior Studio</p>
+          <Link className="home-furnicher__link" to="/interior-ai">
+            <div className="home-furnicher__media" aria-hidden="true">
+              <img src="/products/categories/wall-panels.jpg" alt="" loading="eager" />
+              <div className="home-furnicher__wash" />
+            </div>
+            <div className="home-furnicher__copy">
+              <p className="home-furnicher__brand">AI Interior Studio</p>
+              <h2 className="home-furnicher__title">One photo of your space → a full 3D design</h2>
+              <p className="home-furnicher__lede">
+                Empty room or renovation: upload a photo and get design suggestions, a 3D view,
+                dimensions and a tentative price. Our team confirms your order personally.
+              </p>
+              <span className="home-furnicher__cta">Design my space</span>
+            </div>
+          </Link>
+        </div>
+      </section>
+
       <section className="home-furnicher" aria-label="Preferred Wardrobe free design AI">
         <div className="home-furnicher__frame">
           <p className="home-furnicher__eyebrow">Free · Preferred Wardrobe</p>

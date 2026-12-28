@@ -51,7 +51,9 @@ import {
   openaiConfigured,
   openaiInteriorLook,
   setOpenAiKey,
+  verifyOpenAiKey,
 } from './openaiAi.ts'
+import { handleInteriorStudio, listStudioOrders } from './interiorStudioApi.ts'
 
 type VisualiseMode = 'replace' | 'install' | 'redesign'
 
@@ -310,7 +312,7 @@ async function handleVisualise(req: IncomingMessage, res: ServerResponse) {
     sendJson(res, 503, {
       error: 'Professional AI is not connected yet',
       code: 'MISSING_FAL_KEY',
-      hint: 'Owner: set FAL_KEY (preferred) or GEMINI_API_KEY via /ai-admin. Fal.ai uses simple card billing — no Google AI Studio payment needed.',
+      hint: 'Owner: paste your OpenAI (ChatGPT) key in /ai-admin.',
     })
     return
   }
@@ -495,7 +497,16 @@ async function handleConfig(req: IncomingMessage, res: ServerResponse) {
       return
     }
     // Fal keys are usually longer UUID-like; Gemini keys often start with AIza
-    if (key.startsWith('AIza')) {
+    if (key.startsWith('sk-')) {
+      setOpenAiKey(key)
+      sendJson(res, 200, {
+        configured: true,
+        mode: 'paid-ai',
+        model: getOpenAiImageModel(),
+        refineModel: getOpenAiImageModel(),
+        provider: 'openai',
+      })
+    } else if (key.startsWith('AIza')) {
       setGeminiKey(key)
       sendJson(res, 200, {
         configured: true,
@@ -565,7 +576,7 @@ async function handleCarcassLive(req: IncomingMessage, res: ServerResponse) {
     sendJson(res, 503, {
       error: 'Professional AI is not connected yet',
       code: 'MISSING_FAL_KEY',
-      hint: 'Owner: set FAL_KEY (preferred) or GEMINI_API_KEY via /ai-admin.',
+      hint: 'Owner: paste your OpenAI (ChatGPT) key in /ai-admin.',
     })
     return
   }
@@ -589,6 +600,23 @@ async function handleCarcassLive(req: IncomingMessage, res: ServerResponse) {
       buildCarcassLivePrompt(body),
       'Client-presentation quality. Photoreal open carcass for quotation — clean, sharp, believable scale.',
     ].join(' ')
+
+    if (activeProvider() === 'openai') {
+      const result = await openaiInteriorLook({
+        images: [await loadInlineImage(body.carcassImageUrl)],
+        prompt: carcassPrompt,
+      })
+      if (gate.token) consumeUsage(gate.token, 'carcass')
+      sendJson(res, 200, {
+        imageUrl: result.dataUrl,
+        provider: 'openai',
+        model: result.model,
+        mode: 'live-size-carcass',
+        access: statusForToken(gate.token),
+        size: { widthFt: body.widthFt, heightFt: body.heightFt, depthFt: body.depthFt },
+      })
+      return
+    }
 
     if (activeProvider() === 'fal') {
       const imageUrl = await resolveFalImageUrl(body.carcassImageUrl, 'carcass.jpg')
@@ -643,7 +671,7 @@ async function handleCarcassLive(req: IncomingMessage, res: ServerResponse) {
       )
     sendJson(res, quota ? 429 : 500, {
       error: quota
-        ? 'AI credits/quota empty. Top up Fal.ai billing (recommended for the event).'
+        ? 'AI credits/quota empty. Top up your AI billing and try again.'
         : raw,
       code: quota ? 'AI_QUOTA' : 'SERVER_ERROR',
     })
@@ -872,10 +900,11 @@ async function handleAiAdmin(req: IncomingMessage, res: ServerResponse) {
       sendJson(res, 200, {
         subscribers: listSubscribers(),
         plans: listPlans(),
-        falConfigured: aiConfigured(),
+        falConfigured: falConfigured(),
         openaiConfigured: openaiConfigured(),
         geminiConfigured: Boolean(getGeminiKey()),
         provider: activeProvider(),
+        designOrders: listStudioOrders(),
         requireSubscription: requireSubscription(),
       })
       return
@@ -957,14 +986,15 @@ async function handleAiAdmin(req: IncomingMessage, res: ServerResponse) {
 
     if (action === 'set-openai-key') {
       const key = (body.openaiKey || body.falKey || '').trim()
-      if (!key || key.length < 10) {
-        sendJson(res, 400, { error: 'Valid OpenAI API key required (sk-…)' })
+      const check = await verifyOpenAiKey(key)
+      if (!check.ok) {
+        sendJson(res, 400, { error: check.error })
         return
       }
       setOpenAiKey(key)
       sendJson(res, 200, {
         ok: true,
-        falConfigured: aiConfigured(),
+        falConfigured: falConfigured(),
         openaiConfigured: true,
         provider: 'openai',
       })
@@ -1019,7 +1049,7 @@ type DesignConsultBody = {
  * Free Preferred Wardrobe design desk:
  * - analyze Instagram / dream screenshots for materials + catalog match
  * - dual visualise (room look A + dream-blend look B) without subscriber gate
- * Requires server Gemini (preferred) or Fal key via /ai-admin.
+ * Requires a server OpenAI, Gemini or Fal key via /ai-admin.
  */
 async function handleDesignConsult(req: IncomingMessage, res: ServerResponse) {
   if (req.method === 'OPTIONS') {
@@ -1137,6 +1167,7 @@ async function handleDesignConsult(req: IncomingMessage, res: ServerResponse) {
           prompt,
           history: [],
           images,
+          json: true,
         })
         replyText = reply
       } else if (getGeminiKey()) {
@@ -1262,19 +1293,16 @@ async function handleDesignConsult(req: IncomingMessage, res: ServerResponse) {
         ? await loadInlineImage(body.dreamDataUrl)
         : null
 
-      const a = await openaiInteriorLook({
-        prompt: `${INTERIOR_SYSTEM_PROMPT}\n\n${lookAPrompt}`,
-        images: [spaceImg, productImg, ...extras],
-      })
-      const b = await openaiInteriorLook({
-        prompt: `${INTERIOR_SYSTEM_PROMPT}\n\n${lookBPrompt}`,
-        images: [
-          spaceImg,
-          productImg,
-          ...extras,
-          ...(dreamImg ? [dreamImg] : []),
-        ],
-      })
+      const [a, b] = await Promise.all([
+        openaiInteriorLook({
+          prompt: `${INTERIOR_SYSTEM_PROMPT}\n\n${lookAPrompt}`,
+          images: [spaceImg, productImg, ...extras],
+        }),
+        openaiInteriorLook({
+          prompt: `${INTERIOR_SYSTEM_PROMPT}\n\n${lookBPrompt}`,
+          images: [spaceImg, productImg, ...(dreamImg ? [dreamImg] : []), ...extras],
+        }),
+      ])
       lookA = a.dataUrl
       lookB = b.dataUrl
     } else if (provider === 'fal') {
@@ -1349,7 +1377,7 @@ async function handleDesignConsult(req: IncomingMessage, res: ServerResponse) {
       )
     sendJson(res, quota ? 429 : 500, {
       error: quota
-        ? 'AI image quota empty — top up Gemini/Fal billing, or try again later.'
+        ? 'AI credit is empty — top up your AI billing, or try again later.'
         : raw,
       code: quota ? 'AI_QUOTA' : 'SERVER_ERROR',
     })
@@ -1377,6 +1405,9 @@ function attach(middlewares: Connect.Server) {
   })
   middlewares.use('/api/chat', (req, res, next) => {
     void handleChat(req, res).catch(next)
+  })
+  middlewares.use('/api/interior-studio', (req, res, next) => {
+    void handleInteriorStudio(req, res).catch(next)
   })
   middlewares.use('/api/design-consult', (req, res, next) => {
     void handleDesignConsult(req, res).catch(next)

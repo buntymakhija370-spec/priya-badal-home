@@ -17,15 +17,15 @@ npm install
 npm run dev
 ```
 
-### Professional Visualise AI (Google Gemini)
+### AI Interior Studio and Visualise AI (OpenAI / ChatGPT)
 
-1. Get a key at https://aistudio.google.com/apikey  
+1. Get a key at https://platform.openai.com/api-keys
 2. Either:
    - Paste it in **/ai-admin** (owner PIN), or
-   - Put `GEMINI_API_KEY=...` in `.env` and restart `npm run dev` / `npm run preview`
-3. Generate uses **your product photo + room photo** (Gemini 2.5 Flash Image — cheap Nano Banana)
+   - Put `OPENAI_API_KEY=...` in `.env` and restart `npm run dev` / `npm run preview`
+3. Open **/interior-ai** to upload a room photo and get a design, dimensions and a tentative price.
 
-Customers unlock with a paid access code; they never see your Gemini key.
+The AI endpoints run inside the Vite dev and preview server. Order requests from **/confirm-order** appear in **/ai-admin**.
 
 ## Build
 

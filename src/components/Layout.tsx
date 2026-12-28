@@ -14,6 +14,7 @@ import './Layout.css'
 
 const utilityLinks = [
   { to: '/shop', label: 'Collections' },
+  { to: '/interior-ai', label: 'AI Interior Studio' },
   { to: '/design-consult', label: 'Preferred Wardrobe AI' },
   { to: '/how-it-works', label: 'How it works' },
   { to: '/chat', label: 'Chat' },
@@ -81,6 +82,9 @@ export function Layout() {
         <nav className="nav__desktop" aria-label="Shop categories">
           <NavLink to="/furnicher-ai" onClick={close}>
             FurnicherAI
+          </NavLink>
+          <NavLink to="/interior-ai" onClick={close}>
+            AI Interior
           </NavLink>
           <NavLink to="/design-consult" onClick={close}>
             Preferred Wardrobe
@@ -211,6 +215,12 @@ export function Layout() {
               </li>
               <li>
                 <NavLink to="/favorites">Favorites</NavLink>
+              </li>
+              <li>
+                <NavLink to="/interior-ai">AI Interior Studio</NavLink>
+              </li>
+              <li>
+                <NavLink to="/confirm-order">Talk to our team</NavLink>
               </li>
               <li>
                 <NavLink to="/chat">Chat</NavLink>

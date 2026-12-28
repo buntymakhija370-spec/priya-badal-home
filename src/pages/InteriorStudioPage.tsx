@@ -9,6 +9,7 @@ import {
   STUDIO_STYLES,
   categoryName,
   fitItem,
+  isFixedPiece,
   formatRange,
   itemPrice,
   planSpace,
@@ -460,7 +461,7 @@ export function InteriorStudioPage() {
               <section className="is-card">
                 <h2>4. Dimensions</h2>
                 <p className="is-muted">
-                  Approximate sizes read from your photo. Edit any size on the right and the sketch and price update.
+                  Approximate sizes read from your photo. Edit any size in the Tentative price panel and the sketch and price update.
                 </p>
                 <DimensionSketch
                   width={plan.spaceWidthFt}
@@ -578,13 +579,17 @@ function ItemRow({
         <button type="button" className="is-item__x" aria-label={`Remove ${product.name}`} onClick={onRemove}>×</button>
       </div>
       {item.reason ? <p className="is-item__why">{item.reason}</p> : null}
-      <div className="dc-size">
-        <SizeInput label="W (ft)" value={item.widthFt} min={l.minWidth} max={l.maxWidth} onCommit={(v) => onChange({ widthFt: v })} />
-        <SizeInput label="H (ft)" value={item.heightFt} min={l.minHeight} max={l.maxHeight} onCommit={(v) => onChange({ heightFt: v })} />
-        {l.usesDepth ? (
-          <SizeInput label="D (ft)" value={item.depthFt} min={l.minDepth} max={l.maxDepth} onCommit={(v) => onChange({ depthFt: v })} />
-        ) : null}
-      </div>
+      {isFixedPiece(product) ? (
+        <p className="is-item__why">About {sizeLabel(item)} · exact size confirmed by our team</p>
+      ) : (
+        <div className="dc-size">
+          <SizeInput label="W (ft)" value={item.widthFt} min={l.minWidth} max={l.maxWidth} onCommit={(v) => onChange({ widthFt: v })} />
+          <SizeInput label="H (ft)" value={item.heightFt} min={l.minHeight} max={l.maxHeight} onCommit={(v) => onChange({ heightFt: v })} />
+          {l.usesDepth ? (
+            <SizeInput label="D (ft)" value={item.depthFt} min={l.minDepth} max={l.maxDepth} onCommit={(v) => onChange({ depthFt: v })} />
+          ) : null}
+        </div>
+      )}
       <p className="is-item__price">{formatRange(price)}</p>
     </article>
   )

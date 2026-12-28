@@ -1,4 +1,4 @@
-import { categories, type CategoryId, type Product } from '../data/catalog'
+import { categories, isProductCustomizable, type CategoryId, type Product } from '../data/catalog'
 import { formatPrice } from './currency'
 import { quoteDesignSpace } from './designSpace'
 import { getSizeLimits } from './pricing'
@@ -60,8 +60,8 @@ export function categoryName(id: string) {
   return categories.find((c) => c.id === id)?.name || id
 }
 
-function isFixed(product: Product) {
-  return categories.find((c) => c.id === product.categoryId)?.customizable === false
+export function isFixedPiece(product: Product) {
+  return !isProductCustomizable(product)
 }
 
 export function studioLimits(product: Product) {
@@ -84,6 +84,9 @@ const clamp = (v: number, min: number, max: number) =>
 
 export function fitItem(item: StudioItem, product: Product): StudioItem {
   const l = studioLimits(product)
+  if (isFixedPiece(product)) {
+    return { ...item, widthFt: l.defaultWidth, heightFt: l.defaultHeight, depthFt: l.defaultDepth }
+  }
   return {
     ...item,
     widthFt: clamp(item.widthFt, l.minWidth, l.maxWidth),
@@ -118,7 +121,7 @@ export function studioCatalog(products: Product[], room: string) {
 }
 
 export function itemPrice(product: Product, item: StudioItem) {
-  if (isFixed(product)) return product.price
+  if (isFixedPiece(product)) return product.price
   return quoteDesignSpace({
     product,
     width: item.widthFt,

@@ -96,7 +96,7 @@ export function Layout() {
             .filter((cat) => cat.id !== 'kitchmock')
             .slice(0, 1)
             .map((cat) => (
-              <NavLink key={cat.id} to={shopPath(cat.id)} onClick={close}>
+              <NavLink key={cat.id} className="nav__desktop-extra" to={shopPath(cat.id)} onClick={close}>
                 {cat.name}
               </NavLink>
             ))}

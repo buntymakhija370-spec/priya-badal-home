@@ -19,17 +19,33 @@ type AdminSub = {
   createdAt: string
 }
 
+type DesignOrder = {
+  id: string
+  createdAt: string
+  name: string
+  email: string
+  phone: string
+  city: string
+  callTime: string
+  notes: string
+  brief: string
+}
+
 export function AiAdminPage() {
   const [pin, setPin] = useState('')
   const [authedPin, setAuthedPin] = useState<string | null>(null)
   const [subscribers, setSubscribers] = useState<AdminSub[]>([])
   const [falConfigured, setFalConfigured] = useState(false)
+  const [openaiConfigured, setOpenaiConfigured] = useState(false)
+  const [provider, setProvider] = useState<string>('none')
   const [planId, setPlanId] = useState('starter')
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [note, setNote] = useState('')
   const [createdCode, setCreatedCode] = useState<string | null>(null)
   const [falKey, setFalKey] = useState('')
+  const [openaiKey, setOpenaiKey] = useState('')
+  const [orders, setOrders] = useState<DesignOrder[]>([])
   const [msg, setMsg] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -49,11 +65,17 @@ export function AiAdminPage() {
     const data = (await res.json()) as {
       subscribers?: AdminSub[]
       falConfigured?: boolean
+      openaiConfigured?: boolean
+      provider?: string
+      designOrders?: DesignOrder[]
       error?: string
     }
     if (!res.ok) throw new Error(data.error || 'Admin login failed')
+    setOrders(data.designOrders || [])
     setSubscribers(data.subscribers || [])
     setFalConfigured(Boolean(data.falConfigured))
+    setOpenaiConfigured(Boolean(data.openaiConfigured))
+    setProvider(data.provider || 'none')
     setAuthedPin(usePin)
   }
 
@@ -153,14 +175,45 @@ export function AiAdminPage() {
     }
   }
 
+  async function onSetOpenAi(e: FormEvent) {
+    e.preventDefault()
+    if (!authedPin) return
+    setBusy(true)
+    try {
+      const res = await adminFetch('/api/ai-admin', {
+        method: 'POST',
+        body: JSON.stringify({
+          adminPin: authedPin,
+          action: 'set-openai-key',
+          openaiKey,
+        }),
+      })
+      const data = (await res.json()) as {
+        error?: string
+        openaiConfigured?: boolean
+        provider?: string
+        falConfigured?: boolean
+      }
+      if (!res.ok) throw new Error(data.error || 'Could not set OpenAI key')
+      setOpenaiConfigured(Boolean(data.openaiConfigured))
+      setFalConfigured(Boolean(data.falConfigured))
+      setProvider(data.provider || 'openai')
+      setOpenaiKey('')
+      setMsg('ChatGPT / OpenAI key saved on server (not shown to customers).')
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : 'OpenAI key update failed')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
     <main className="ai-admin page-pad">
       <header>
         <p className="eyebrow">Owner only</p>
         <h1>AI subscriber admin</h1>
         <p>
-          Issue monthly access codes after WhatsApp/UPI payment. Customers never see your Fal /
-          Gemini key. Default admin PIN is in server env <code>AI_ADMIN_PIN</code>.
+          Connect your AI key, review order requests, and issue access codes. Customers never see your key. Default admin PIN is in server env <code>AI_ADMIN_PIN</code>.
         </p>
       </header>
 
@@ -182,7 +235,68 @@ export function AiAdminPage() {
       ) : (
         <>
           <section className="ai-admin__card">
-            <h2>Server Fal.ai key (recommended)</h2>
+            <h2>ChatGPT / OpenAI key (preferred)</h2>
+            <p>
+              Status:{' '}
+              {openaiConfigured ? `Connected · active provider: ${provider}` : 'Not connected'}
+            </p>
+            <form onSubmit={onSetOpenAi} className="ai-admin__form">
+              <label>
+                <span>Set / replace OpenAI API key</span>
+                <input
+                  type="password"
+                  value={openaiKey}
+                  onChange={(e) => setOpenaiKey(e.target.value)}
+                  placeholder="sk-…"
+                  autoComplete="off"
+                />
+              </label>
+              <button className="btn btn--dark" type="submit" disabled={busy || !openaiKey}>
+                Save ChatGPT key
+              </button>
+            </form>
+            <p className="ai-admin__hint">
+              Create a key + add credits at{' '}
+              <a href="https://platform.openai.com/api-keys" target="_blank" rel="noreferrer">
+                platform.openai.com/api-keys
+              </a>
+              . Billing:{' '}
+              <a
+                href="https://platform.openai.com/settings/organization/billing"
+                target="_blank"
+                rel="noreferrer"
+              >
+                OpenAI billing
+              </a>
+              . Never paste the key in chat — only here.
+            </p>
+          </section>
+
+          <section className="ai-admin__card">
+            <h2>Order requests ({orders.length})</h2>
+            <div className="ai-admin__list">
+              {orders.map((o) => (
+                <article key={o.id} className="ai-admin__sub">
+                  <p>
+                    <strong>{o.id}</strong> · {o.name} ·{' '}
+                    <a href={`tel:${o.phone}`}>{o.phone}</a> ·{' '}
+                    <a href={`https://wa.me/${o.phone.replace(/^\+/, '').replace(/^(\d{10})$/, '91$1')}`} target="_blank" rel="noreferrer">
+                      WhatsApp
+                    </a>
+                  </p>
+                  <p>
+                    {[o.email, o.city, o.callTime, new Date(o.createdAt).toLocaleString('en-IN')].filter(Boolean).join(' · ')}
+                  </p>
+                  {o.brief ? <p style={{ whiteSpace: 'pre-wrap' }}>{o.brief}</p> : null}
+                  {o.notes ? <p>Notes: {o.notes}</p> : null}
+                </article>
+              ))}
+              {orders.length === 0 ? <p>No order requests yet.</p> : null}
+            </div>
+          </section>
+
+          <section className="ai-admin__card">
+            <h2>Server Fal.ai key (optional backup)</h2>
             <p>Status: {falConfigured ? 'Connected' : 'Not connected'}</p>
             <form onSubmit={onSetFal} className="ai-admin__form">
               <label>
@@ -200,11 +314,7 @@ export function AiAdminPage() {
               </button>
             </form>
             <p className="ai-admin__hint">
-              Create a key + add credits at{' '}
-              <a href="https://fal.ai/dashboard/keys" target="_blank" rel="noreferrer">
-                fal.ai/dashboard/keys
-              </a>
-              . Uses card billing (no Google AI Studio payment). Customers never see this key.
+              Optional backup if OpenAI is down. Customers never see this key.
             </p>
           </section>
 

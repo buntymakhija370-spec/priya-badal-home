@@ -14,6 +14,8 @@ import './Layout.css'
 
 const utilityLinks = [
   { to: '/shop', label: 'Collections' },
+  { to: '/interior-ai', label: 'AI Interior Studio' },
+  { to: '/design-consult', label: 'Preferred Wardrobe AI' },
   { to: '/how-it-works', label: 'How it works' },
   { to: '/chat', label: 'Chat' },
   { to: '/guides/carcass-assembly', label: 'Carcass assembly guide' },
@@ -81,14 +83,20 @@ export function Layout() {
           <NavLink to="/furnicher-ai" onClick={close}>
             FurnicherAI
           </NavLink>
+          <NavLink to="/interior-ai" onClick={close}>
+            AI Interior
+          </NavLink>
+          <NavLink to="/design-consult" onClick={close}>
+            Preferred Wardrobe
+          </NavLink>
           <NavLink to="/kitchmock" onClick={close}>
             KitchMock
           </NavLink>
           {categories
             .filter((cat) => cat.id !== 'kitchmock')
-            .slice(0, 2)
+            .slice(0, 1)
             .map((cat) => (
-              <NavLink key={cat.id} to={shopPath(cat.id)} onClick={close}>
+              <NavLink key={cat.id} className="nav__desktop-extra" to={shopPath(cat.id)} onClick={close}>
                 {cat.name}
               </NavLink>
             ))}
@@ -207,6 +215,12 @@ export function Layout() {
               </li>
               <li>
                 <NavLink to="/favorites">Favorites</NavLink>
+              </li>
+              <li>
+                <NavLink to="/interior-ai">AI Interior Studio</NavLink>
+              </li>
+              <li>
+                <NavLink to="/confirm-order">Talk to our team</NavLink>
               </li>
               <li>
                 <NavLink to="/chat">Chat</NavLink>

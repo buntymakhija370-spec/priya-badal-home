@@ -162,9 +162,9 @@ export const categories: Category[] = [
   },
   {
     id: 'wardrobe',
-    name: 'Wardrobe',
+    name: 'Preferred Wardrobe',
     description:
-      'Hinged, bifold, and open walk-in wardrobes — made to measure for your bedroom.',
+      'Select your preferred wardrobe — hinged, bifold, or open walk-in — then visualise it in your room with a dream reference and get a rough estimate.',
     image: '/products/categories/wardrobe.jpg',
     video: '/products/categories/wardrobe.mp4',
     subcategories: [
